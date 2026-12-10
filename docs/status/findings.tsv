@@ -1,0 +1,11 @@
+finding	consequence
+Single-time variable query with f=csv returns HTTP 500	single-time queries use f=xml
+ifb-data:8104 alias serves /ifbeam/data only; /memdb and /bmon give 502 after 30 s	separate status_urls; immediate failover on 502
+Naive ISO times are read as US/Central; a trailing Z gives HTTP 500	all times sent as epoch seconds; naive input = America/Chicago
+Array devices need the [] suffix; no server-side element indexing	request E:X[] and slice locally
+Bundle snapshots within ~1 min of now are empty; event snapshots partial	snapshots default to 120 s ago
+Binned JSON clock is whole seconds and its Date() is UTC	parse the offset-bearing time field
+Unknown device/event returns an empty 200, unknown bundle a 400	empty result vs NotFound
+v= without e= returns 400 Event must be specified	event is a required argument
+Historical DB status query timed out (statement timeout) on 2026-12-10	reported by ifbeam status --replication
+BNB bundles are filed under group uBooNe	BNB accepted as an alias

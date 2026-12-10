@@ -1,0 +1,22 @@
+id	decision	reason
+D1	Read only in library, CLI and MCP	User decision. The app's write routes (bundle edits, collector restart, alert reset) are production controls; some act on GET, so automation must not even follow their links.
+D2	Python is the primary implementation; C++17 covers the public data API with a C API and a pybind11 module	User decision. SSO, CLI and MCP are Python. C/C++ users (DAQ, art modules) need the data path, not the catalogue. _native is an optional fast parser: 4 MB / 80k rows in 59 ms.
+D3	Every time is resolved client side and sent as epoch seconds with millisecond precision	The server reads naive ISO as US/Central and answers HTTP 500 to Z. Resolving locally also makes requests cacheable and the same in both languages.
+D4	Naive input times default to America/Chicago (naive_tz) in Python and C++	This matches the server and the web UI, where users copy times from. C++ implements the US DST rules (1967+) because it has no tz database; checked against Python zoneinfo.
+D5	Single-time variable queries use f=xml; intervals use f=csv; binned use f=json	Single-time CSV is HTTP 500. CSV is the most compact form for intervals and carries arrays. bin only works with JSON.
+D6	Binned JSON times are taken from the time field	Binned clock is whole seconds, and its Date() field is UTC while the un-binned one is local.
+D7	Arrays are requested with [] and elements are sliced client side	The server returns no rows for E:X or E:X[2] when the device is E:X[].
+D8	Intervals are chunked (1 h for devices, 5 min for bundles) and rows are de-duplicated on (name, clock)	24 h of a 1 Hz device takes ~7 s and NuMI_Physics_A9 is ~1 MB per 2 min. Chunk edges can repeat a row.
+D9	Snapshots default to now − 120 s	Bundle snapshots within ~1 min of now are empty, and event snapshots are partial, while the event is still being written.
+D10	Separate urls (data) and status_urls (memdb, bmon). A 502 fails over at once and is remembered per (host, route)	The ifb-data alias proxies only /ifbeam/data; /memdb gives 502 after a 30 s gateway timeout.
+D11	Retries only on connection errors, 503 and 504; a 500 is raised at once	The server's 500s are deterministic answers to unsupported parameter combinations.
+D12	Unknown device, event or empty interval returns an empty result, not an error	This matches the server (header-only 200). The CLI exits 1 and MCP returns found: false with a hint.
+D13	The cache stores raw response bodies keyed on resolved parameters, only for intervals that ended ≥ 10 min ago; SQLAlchemy with SQLite by default and Postgres by URL	Format independent and simple. It never hides data that is still arriving. Matches the SQLite-with-Postgres-hook convention.
+D14	The catalogue parses HTML with stdlib html.parser around structural markers (edit_bundle?b=, del_var:, <select name=e>)	No BeautifulSoup dependency, and it tolerates layout changes.
+D15	SSO goes through FermiSSOSession, with a cookie jar by default	It is the only method that works with MFA accounts. Kerberos, YubiKey and password are passed through. Credential files are never read by this code.
+D16	BeamFolder matches each variable to its own nearest sample within epsilon	The legacy code chose one global time slot. Devices of one spill carry clocks ~1 ms apart, so per-variable matching is more robust. Window rounding (60/900/3600 s) and the legacy method names are kept.
+D17	MCP results are capped (2000 rows, even thinning with a note), output_file holds the full data, and bundle spans over 6 h require output_file	This keeps model context bounded and makes truncation explicit.
+D18	MCP and skills are registered at project scope (.mcp.json, .claude/skills)	User decision. The user configuration is not touched.
+D19	The MCP server supports mcp 2.x MCPServer and 1.x FastMCP	The installed SDK is 2.3 (FastMCP renamed). Python 3.9 hosts can still use the library and CLI.
+D20	No Boost and no OpenMP in the C++ library	The library is I/O-bound with one request in flight; there is nothing to parallelise. The CLI's few options don't justify a Boost dependency on Windows (see CPP.md).
+D21	Default host ifb-data.fnal.gov:8104, then dbdata3vm:9443, then dbweb-a:8443	This is the alias the legacy clients use; the other two are the hosts the app itself references.

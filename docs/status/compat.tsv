@@ -1,0 +1,9 @@
+component	macOS arm64	Linux EL9	Ubuntu 24.04	Windows 11
+Python 3.9 core + CLI	tested	not run	not run	not run
+Python 3.12 core + CLI	tested	not run	not run	not run
+MCP server (mcp 2.3)	tested	not run	not run	not run
+SSO catalogue (cookie jar)	tested	not run	not run	not run
+C++ library + C API	tested	not run	not run	not run
+_native pybind11 module	tested	not run	not run	not run
+bootstrap script	tested	not run	not run	not run
+start/stop MCP scripts	tested	not run	not run	not run

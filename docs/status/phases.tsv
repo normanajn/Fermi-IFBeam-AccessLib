@@ -1,0 +1,12 @@
+phase	deliverable	status	percent	evidence
+1 Exploration	Legacy ifbeam/libwda read; web app crawled via SSO (GET only); data routes probed	done	100	docs/API.md sections 1-8; 28 recorded fixtures
+2 API reference	docs/API.md: hosts, params, format matrix, schemas, errors, timing, legacy mapping	done	100	verified live 2026-12-10
+3 Python library	IFBeamClient, IFBeamCatalog (SSO), BeamFolder port, analysis, SQLAlchemy cache	done	100	96 offline + 8 live tests pass
+4 C++17 / C library	libifbeam_access (libcurl), C API, BeamFolder, ifbeam-cpp tool, pybind11 _native	done	100	CppUnit OK (42), live ctest pass
+5 CLI tools	ifbeam, ifbeam-var/-bundle/-event/-status/-catalog/-diag	done	100	test_cli.py; live runs
+6 MCP server	ifbeam-mcp, 17 read-only tools, stdio + streamable HTTP	done	100	stdio e2e and HTTP start/stop verified
+7 Claude skills	6 project skills, project-scope .mcp.json	done	100	.claude/skills
+8 Documentation	README, INSTALL, CLI, PYTHON_API, CPP, MCP, DESIGN, TESTING, CLAUDE.md	done	100	docs/
+9 Man pages	man1 for every tool and script, man3 for Python/C++/C APIs	in progress	60	C++ pages done; Python pages being written
+10 Example workbooks	7 executed Jupyter notebooks + 2 example scripts	in progress	30	being written and executed
+11 Packaging and platforms	bootstrap/start/stop .sh/.ps1; GitHub private repo	done	90	fresh-clone bootstrap --cpp passes on macOS; Linux/Windows not yet run
