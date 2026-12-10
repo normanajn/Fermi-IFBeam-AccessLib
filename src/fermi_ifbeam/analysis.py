@@ -87,13 +87,40 @@ def to_dataframe(rows: Iterable[Measurement], tz: str = "UTC", expand_vectors: b
     return df
 
 
-def to_wide(rows: Iterable[Measurement], tz: str = "UTC", element: int = 0):
-    """Wide DataFrame indexed by time with one column per device (element
-    ``element`` of arrays). Rows of a bundle share the event clock, so each
-    index entry is one event."""
+def group_events(rows: Iterable[Measurement], tolerance_ms: int = 100) -> List[int]:
+    """Event index for each row (in input order): rows of one accelerator
+    event carry clocks a few ms apart (up to ~9 ms for e,a9), so a new event
+    starts where the gap to the previous clock exceeds ``tolerance_ms``."""
+    rows = list(rows)
+    order = sorted(range(len(rows)), key=lambda i: rows[i].clock_ms)
+    ids = [0] * len(rows)
+    ev, last = -1, None
+    for i in order:
+        c = rows[i].clock_ms
+        if last is None or c - last > tolerance_ms:
+            ev += 1
+        ids[i] = ev
+        last = c
+    return ids
+
+
+def to_wide(rows: Iterable[Measurement], tz: str = "UTC", element: int = 0,
+            tolerance_ms: Optional[int] = 100):
+    """Wide DataFrame with one row per event and one column per device
+    (element ``element`` of arrays). Readings within ``tolerance_ms`` of each
+    other are one event (devices of one spill are stamped a few ms apart);
+    the index is the event's earliest clock. ``tolerance_ms=None`` pivots on
+    exact clocks."""
     pd = _pandas()
+    rows = list(rows)
     df = to_dataframe(rows, tz=tz)
     if df.empty:
         return df
     df["v"] = [v[element] if len(v) > element else math.nan for v in df["values"]]
-    return df.pivot_table(index="time", columns="name", values="v", aggfunc="last")
+    if tolerance_ms is None:
+        return df.pivot_table(index="time", columns="name", values="v", aggfunc="last")
+    df["event_id"] = group_events(rows, tolerance_ms)
+    wide = df.pivot_table(index="event_id", columns="name", values="v", aggfunc="last")
+    wide.index = df.groupby("event_id")["time"].min().loc[wide.index]
+    wide.index.name = "time"
+    return wide

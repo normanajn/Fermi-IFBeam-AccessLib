@@ -129,8 +129,15 @@ def parse_json(text: str) -> List[Measurement]:
 
 def parse_last_event(text: str) -> LastEvent:
     d = json.loads(text)
-    return LastEvent(event=d.get("event", ""), clock_ms=int(d.get("clock", 0)),
-                     time_text=d.get("time", ""))
+    clock_ms = int(d.get("clock", 0))
+    if d.get("time"):
+        # 'clock' is truncated to whole seconds; 'time' keeps the milliseconds
+        from .timeutil import parse_time
+        try:
+            clock_ms = int(round(parse_time(d["time"]) * 1000))
+        except ValueError:
+            pass
+    return LastEvent(event=d.get("event", ""), clock_ms=clock_ms, time_text=d.get("time", ""))
 
 
 _VEC_INDEX = re.compile(r"^(.*)\[(\d+)\]$")

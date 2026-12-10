@@ -173,6 +173,19 @@ Within one bundle event, devices carry clocks that differ by about 1 ms
 (e.g. `...686150` and `...686151`), so "same event" matching must use a
 tolerance (the legacy `epsilon`, default 0.125 s).
 
+Further observations (2026-12-10):
+
+* An event snapshot can repeat a device row verbatim (10 of 576 rows for
+  `e,a9`); the client removes exact duplicates.
+* A bundle interval can include a row a fraction of a second before `t0`
+  (09:54:59.529 for `t0` = 09:55:00).
+* While the beam is off no `$A9`/`$1D` events are stored, so an empty
+  interval is a real gap; binned queries return NaN bins for such periods,
+  stamped at the bin centre.
+* `last_event_time` reports `clock` truncated to whole seconds; `time` keeps
+  the milliseconds.
+* NuMI spills are 1.067 s apart (median over 2026-12-09).
+
 ### 3.4 Errors and empty results
 
 | Condition | Response |

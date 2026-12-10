@@ -158,3 +158,17 @@ def test_cache_roundtrip(fake, settings, tmp_path):
     c.get_variable_series("E:TOR101", "e,a9", time.time() - 60, time.time())   # too recent
     assert c.cache.stats()["entries"] == 1
     assert c.cache.clear() == 1
+
+
+def test_event_snapshot_dedupes(client, fake):
+    body = fixture_text("event_snapshot.csv")
+    lines = body.splitlines()
+    fake.add(data_route(), 200, "\n".join(lines + lines[1:3]) + "\n")
+    rows = client.get_event_snapshot("e,a9")
+    assert len(rows) == len({(r.name, r.clock_ms) for r in rows})
+
+
+def test_last_event_keeps_milliseconds():
+    from fermi_ifbeam.parsers import parse_last_event
+    le = parse_last_event('{"event":"e,a9","clock":1796940696000,"time":"2026-12-10 16:11:36.174000-06:00"}')
+    assert le.clock_ms == 1796940696174

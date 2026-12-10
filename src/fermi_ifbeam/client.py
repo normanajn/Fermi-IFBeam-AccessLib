@@ -278,7 +278,14 @@ class IFBeamClient:
         params = {"e": event, "f": "csv", "t": to_server(self._snapshot_time(t))}
         rows = self._parse_csv(self.raw_get("data/data", params), event=event)
         wanted = _name_filter(devices)
-        return [r for r in rows if not wanted or wanted(r.name)]
+        seen, out = set(), []
+        for r in rows:   # the server repeats some devices verbatim in a snapshot
+            key = (r.name, r.clock_ms)
+            if key in seen or (wanted and not wanted(r.name)):
+                continue
+            seen.add(key)
+            out.append(r)
+        return out
 
     def list_event_devices(self, event: str, pattern: Optional[str] = None) -> List[Dict[str, Any]]:
         """Devices read on ``event`` (from the latest snapshot), with units

@@ -30,3 +30,12 @@ def test_dataframes():
     assert len(df) == len(BUNDLE) and "v0" in df and str(df["time"].dt.tz) == "America/Chicago"
     wide = analysis.to_wide(BUNDLE)
     assert "E:TRTGTD" in wide.columns and len(wide) >= 3
+    # each event is one row: no device has missing values from ms jitter
+    assert wide["E:TRTGTD"].notna().all() and wide["E:MM1GPR"].notna().all()
+    exact = analysis.to_wide(BUNDLE, tolerance_ms=None)
+    assert len(exact) >= len(wide)
+
+
+def test_group_events():
+    ids = analysis.group_events(BUNDLE)
+    assert len(set(ids)) == len(analysis.to_wide(BUNDLE)) and len(ids) == len(BUNDLE)

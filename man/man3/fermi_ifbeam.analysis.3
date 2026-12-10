@@ -24,7 +24,7 @@ Every k\-th row so that at most \fImax_points\fR remain, last row kept. This thi
 Long DataFrame with columns time (tz\-aware), clock_ms, event, name, units, value, values; with \fIexpand_vectors\fR the arrays become columns v0, v1, ... padded with NaN.
 .TP
 \fBto_wide\fR(rows, tz='UTC', element=0)\fR
-DataFrame indexed by time with one column per device (element \fIelement\fR of arrays). Devices of one bundle event have clocks about 1 ms apart, so they fall on neighbouring index entries; use \fBdf.resample('1s').mean()\fR or similar to align them on one row per spill.
+DataFrame indexed by time with one column per device (element \fIelement\fR of arrays). Devices of one event have clocks a few ms apart, so they fall on neighbouring index entries. To get one row per spill, group rows closer than 100 ms: \fBid = (df.index.to_series().diff() > pd.Timedelta('100ms')).cumsum().values; df.groupby(id).first()\fR. A fixed grid such as resample('1s') misassigns NuMI spills, which are 1.07 s apart.
 .SH EXAMPLES
 Hourly POT bar chart:
 .PP

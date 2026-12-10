@@ -64,10 +64,12 @@
   <dt id="to_wide"><a class="permalink" href="#to_wide"><b>to_wide</b>(rows,
     tz='UTC', element=0)</a></dt>
   <dd>DataFrame indexed by time with one column per device (element
-      <i>element</i> of arrays). Devices of one bundle event have clocks about 1
-      ms apart, so they fall on neighbouring index entries; use
-      <b>df.resample('1s').mean()</b> or similar to align them on one row per
-      spill.</dd>
+      <i>element</i> of arrays). Devices of one event have clocks a few ms
+      apart, so they fall on neighbouring index entries. To get one row per
+      spill, group rows closer than 100 ms: <b>id = (df.index.to_series().diff()
+      &gt; pd.Timedelta('100ms')).cumsum().values; df.groupby(id).first()</b>. A
+      fixed grid such as resample('1s') misassigns NuMI spills, which are 1.07 s
+      apart.</dd>
 </dl>
 </section>
 <section class="Sh">
