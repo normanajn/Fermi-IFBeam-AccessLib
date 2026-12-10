@@ -9,4 +9,4 @@ phase	deliverable	status	percent	evidence
 8 Documentation	README, INSTALL, CLI, PYTHON_API, CPP, MCP, DESIGN, TESTING, CLAUDE.md	done	100	docs/
 9 Man pages	man1 for every tool and script, man3 for Python/C++/C APIs	done	100	19 pages, mandoc -Tlint clean; HTML in docs/man-html
 10 Example workbooks	7 executed Jupyter notebooks + 2 example scripts	done	100	all 7 execute without errors; outputs scrubbed of credentials
-11 Packaging and platforms	bootstrap/start/stop .sh/.ps1; GitHub private repo	in progress	90	fresh-clone bootstrap --cpp passes on macOS; Linux/Windows not yet run
+11 Packaging and platforms	bootstrap/start/stop .sh/.ps1; GitHub private repo	in progress	95	bootstrap --cpp + all tests pass on macOS, AlmaLinux 9 and Ubuntu 24.04 (arm64); Windows and x86_64 not yet run

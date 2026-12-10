@@ -1,5 +1,5 @@
 suite	platform	total	passed	skipped	failed
-Python offline (pytest)	macOS arm64, Python 3.12	107	99	8	0
+Python offline (pytest)	macOS arm64, Python 3.12	109	101	8	0
 Python offline (pytest)	macOS arm64, Python 3.9.6	97	87	10	0
 Python live + SSO (pytest -m live)	macOS arm64, Python 3.12	8	8	0	0
 C++ offline (CppUnit)	macOS arm64, AppleClang	42	42	0	0
@@ -8,3 +8,11 @@ MCP stdio end-to-end	macOS arm64, mcp 2.3.0	4	4	0	0
 MCP streamable HTTP	macOS arm64	1	1	0	0
 Fresh-clone bootstrap --cpp	macOS arm64	1	1	0	0
 Example notebooks (nbconvert --execute)	macOS arm64, Python 3.12	7	7	0	0
+Python offline (pytest)	AlmaLinux 9.9 aarch64, Python 3.9.25	109	100	9	0
+Python live (pytest -m live)	AlmaLinux 9.9 aarch64, Python 3.9.25	8	7	1	0
+C++ offline (CppUnit)	AlmaLinux 9.9 aarch64, GCC 11.5	42	42	0	0
+C++ live (ctest -L live)	AlmaLinux 9.9 aarch64, GCC 11.5	1	1	0	0
+Python offline (pytest)	Ubuntu 24.04.5 aarch64, Python 3.12.3	109	101	8	0
+Python live (pytest -m live)	Ubuntu 24.04.5 aarch64, Python 3.12.3	8	7	1	0
+C++ offline (CppUnit)	Ubuntu 24.04.5 aarch64, GCC 13.3	42	42	0	0
+C++ live (ctest -L live)	Ubuntu 24.04.5 aarch64, GCC 13.3	1	1	0	0

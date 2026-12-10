@@ -35,19 +35,34 @@ Legend: ✅ tested here, 🟡 supported by design / CI-ready but not yet run, �
 
 | Component | macOS 26 arm64 | Linux EL9 x86_64 | Linux Ubuntu 24.04 | Windows 11 x64 |
 |---|---|---|---|---|
-| Python 3.9 core + CLI | ✅ 3.9.6 | 🟡 | 🟡 | 🟡 |
-| Python 3.12 core + CLI | ✅ | 🟡 | 🟡 | 🟡 |
-| MCP server (Python ≥ 3.10, mcp 2.3) | ✅ | 🟡 | 🟡 | 🟡 |
+| Python 3.9 core + CLI | ✅ 3.9.6 | ✅ 3.9.25 (arm64) | — (ships 3.12) | 🟡 |
+| Python 3.12 core + CLI | ✅ | — (ships 3.9) | ✅ 3.12.3 (arm64) | 🟡 |
+| MCP server (Python ≥ 3.10, mcp 2.3) | ✅ | — (Python 3.9) | 🟡 installed, not exercised | 🟡 |
 | MCP server (mcp 1.x FastMCP) | 🟡 | 🟡 | 🟡 | 🟡 |
-| SSO catalogue (cookie jar) | ✅ | 🟡 | 🟡 | 🟡 |
-| C++ library + C API (CMake, libcurl) | ✅ AppleClang | 🟡 GCC 11 | 🟡 GCC 13 | 🟡 MSVC 2022 + vcpkg |
-| `_native` pybind11 module | ✅ | 🟡 | 🟡 | 🟡 |
-| bootstrap.sh / .ps1 | ✅ / 🟡 | 🟡 | 🟡 | — / 🟡 |
+| SSO catalogue (cookie jar) | ✅ | 🟡 offline parsers only | 🟡 offline parsers only | 🟡 |
+| C++ library + C API (CMake, libcurl) | ✅ AppleClang | ✅ GCC 11.5 | ✅ GCC 13.3 | 🟡 MSVC 2022 + vcpkg |
+| `_native` pybind11 module | ✅ | ✅ (pip pybind11) | ✅ (pip pybind11) | 🟡 |
+| bootstrap.sh / .ps1 | ✅ / 🟡 | ✅ | ✅ | — / 🟡 |
 | start/stop-ifbeam-mcp .sh / .ps1 | ✅ / 🟡 | 🟡 | 🟡 | — / 🟡 |
 
 Python 3.9 compatibility: verified with CPython 3.9.6 (uv-managed venv):
 offline suite 87 passed / 10 skipped (the `_native` module built for 3.12
 and the MCP SDK, which needs ≥ 3.10), live + SSO suite passed.
+
+## Linux runs (2026-12-10)
+
+Docker containers on the development Mac (arm64), each from a clean `git archive`
+of HEAD, running `./bootstrap.sh --cpp` (venv, deps, sibling Fermi-SSO-AccessLib,
+CMake build, ctest, pytest), then the live suites and a CLI smoke test. Docker
+Desktop routes container traffic through Zscaler, so the Zscaler root CA was added
+to the container trust store and `REQUESTS_CA_BUNDLE`/`PIP_CERT` pointed at it.
+
+| Distribution | Python | Compiler | pytest offline | pytest live | CppUnit | ctest live |
+|---|---|---|---|---|---|---|
+| AlmaLinux 9.9 aarch64 | 3.9.25 | GCC 11.5.0, CMake 3.31.8 | 100 passed, 9 skipped | 7 passed, 1 skipped (SSO) | OK (42) | passed |
+| Ubuntu 24.04.5 aarch64 | 3.12.3 | GCC 13.3.0, CMake 3.28.3 | 101 passed, 8 skipped | 7 passed, 1 skipped (SSO) | OK (42) | passed |
+
+x86_64 Linux has not been run.
 
 ## Server-behaviour matrix (live, 2026-12-10)
 
