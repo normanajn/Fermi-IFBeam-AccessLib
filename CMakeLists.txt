@@ -87,7 +87,16 @@ if(IFBEAM_BUILD_PYTHON)
   endif()
   find_package(Python COMPONENTS Interpreter Development.Module)
   set(PYBIND11_FINDPYTHON ON)
-  find_package(pybind11 CONFIG)
+  find_package(pybind11 CONFIG QUIET)
+  if(NOT pybind11_FOUND AND Python_EXECUTABLE)
+    # pip-installed pybind11 (EL9, Windows): ask the interpreter where it is
+    execute_process(COMMAND "${Python_EXECUTABLE}" -m pybind11 --cmakedir
+                    OUTPUT_VARIABLE _ifb_pybind11_dir OUTPUT_STRIP_TRAILING_WHITESPACE
+                    RESULT_VARIABLE _ifb_pybind11_rc ERROR_QUIET)
+    if(_ifb_pybind11_rc EQUAL 0 AND EXISTS "${_ifb_pybind11_dir}")
+      find_package(pybind11 CONFIG PATHS "${_ifb_pybind11_dir}" NO_DEFAULT_PATH)
+    endif()
+  endif()
   if(pybind11_FOUND AND Python_FOUND)
     pybind11_add_module(_native MODULE src/cpp/python/native_module.cpp $<TARGET_OBJECTS:ifbeam_access_obj>)
     target_include_directories(_native PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/include)
