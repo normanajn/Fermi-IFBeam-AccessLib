@@ -104,7 +104,7 @@ public:
         CPPUNIT_ASSERT_EQUAL(1796931386100LL, static_cast<long long>(b[0].clock_ms));
     }
     void last_event() {
-        CPPUNIT_ASSERT_EQUAL(1796938418000LL, parse_last_event_time(fixture("last_event_time.json")));
+        CPPUNIT_ASSERT_EQUAL(1796938418478LL, parse_last_event_time(fixture("last_event_time.json")));  // ms from "time"
     }
     void encode() {
         CPPUNIT_ASSERT_EQUAL(std::string("E%3AHIBTGT%5B%5D"), url_encode("E:HIBTGT[]"));

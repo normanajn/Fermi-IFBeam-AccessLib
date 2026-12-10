@@ -65,6 +65,7 @@ def test_bundle_series_device_filter(client, fake):
 
 
 def test_event_snapshot_and_devices(client, fake):
+    fake.add(lambda b, p, q: p == "data/last_event_time", 200, fixture_text("last_event_time.json"))
     fake.add(data_route(), 200, fixture_text("event_snapshot.csv"))
     devs = client.list_event_devices("e,a9", "E:TOR1*")
     assert devs and all(d["name"].startswith("E:TOR1") for d in devs)
@@ -172,3 +173,31 @@ def test_last_event_keeps_milliseconds():
     from fermi_ifbeam.parsers import parse_last_event
     le = parse_last_event('{"event":"e,a9","clock":1796940696000,"time":"2026-12-10 16:11:36.174000-06:00"}')
     assert le.clock_ms == 1796940696174
+
+
+def test_event_snapshot_anchored_to_last_event(client, fake):
+    fake.add(lambda b, p, q: p == "data/last_event_time", 200, fixture_text("last_event_time.json"))
+    fake.add(data_route(), 200, fixture_text("event_snapshot.csv"))
+    client.get_event_snapshot("e,a9")
+    snap = [c for c in fake.calls if "e" in c[1] and "t" in c[1]][-1]
+    assert float(snap[1]["t"]) == pytest.approx(1796938418.478 - 120, abs=1e-3)
+
+
+def test_bundle_default_snapshot_backs_off(client, fake):
+    import time
+    state = {"n": 0}
+
+    def body(b, p, q):
+        state["n"] += 1
+        return fixture_text("empty_interval.csv").replace(
+            "Event,Variable,Clock,Units,Value(s)", "Name,Time,Clock,Units,Value(s)") \
+            if state["n"] < 3 else fixture_text("bundle_snapshot.csv")
+    fake.add(data_route(), 200, body)
+    rows = client.get_bundle("NuMI_Muon")
+    ages = [time.time() - float(c[1]["t"]) for c in fake.calls]
+    assert rows and len(fake.calls) == 3
+    assert ages[0] == pytest.approx(120, abs=5) and ages[1] == pytest.approx(600, abs=5)
+    fake.calls.clear()
+    state["n"] = 0
+    assert client.get_bundle("NuMI_Muon", 1796934686) == []      # explicit t: no back-off
+    assert len(fake.calls) == 1

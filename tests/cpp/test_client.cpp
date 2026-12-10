@@ -64,7 +64,7 @@ public:
             return HttpResponse{200, fixture("last_event_time.json")};
         });
         Client c(two_hosts(), t);
-        CPPUNIT_ASSERT_EQUAL(1796938418000LL, c.last_event_time("e,a9"));
+        CPPUNIT_ASSERT_EQUAL(1796938418478LL, c.last_event_time("e,a9"));  // ms from "time"
         CPPUNIT_ASSERT_EQUAL(size_t(3), t->urls.size());  // a, a (retry), b
         CPPUNIT_ASSERT(has(t->urls[2], "b.example/ifbeam/data/last_event_time?event=e%2Ca9"));
     }

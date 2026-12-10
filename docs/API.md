@@ -165,7 +165,13 @@ Within roughly one to two minutes of now, a bundle snapshot (`b=&t=`)
 returns only the header line, and an event snapshot (`e=&t=`) returns only the
 devices stored so far (105 of 577 rows for `e,a9` in one test). Devices of
 one event are written progressively. The client therefore defaults the
-snapshot time to now − `snapshot_lag_seconds` (120 s). Interval queries are
+snapshot time to now − `snapshot_lag_seconds` (120 s).
+
+When the beam stops, the last stored event is also partial (11 devices for
+`e,a9` on 2026-12-10 at 22:35), and no bundle event lies near "now". So a
+default event snapshot is anchored 120 s before the event's newest stored
+occurrence (`last_event_time`), and an empty default bundle snapshot steps
+back 10 min, 30 min, 1 h, 4 h, 12 h and 1 day. An explicit time is never moved. Interval queries are
 not affected. Bundle data also lags single-variable data: the newest
 `E:TOR101` spill may not yet be in `NuMI_Muon`.
 

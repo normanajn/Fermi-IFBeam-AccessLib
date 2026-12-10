@@ -341,6 +341,15 @@ long long parse_last_event_time(const std::string& text) {
     JVal root = JParser(text).parse();
     const JVal* c = root.get("clock");
     if (!c || c->t != JVal::Num) throw ParseError("last_event_time: no 'clock' in response");
+    // 'clock' is truncated to whole seconds; 'time' keeps the milliseconds.
+    const JVal* tm = root.get("time");
+    if (tm && tm->t == JVal::Str && !tm->s.empty()) {
+        try {
+            return std::llround(parse_time(tm->s, -1.0, NaiveZone::UTC) * 1000.0);
+        } catch (const std::exception&) {
+            // fall back to the clock field
+        }
+    }
     return static_cast<long long>(c->n);
 }
 

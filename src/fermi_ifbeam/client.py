@@ -233,15 +233,32 @@ class IFBeamClient:
         return {v: self.get_variable_series(v, event, a, b) for v in variables}
 
     # --------------------------------------------------------- bundle queries
+    # Default bundle snapshots step back through these ages (seconds) until
+    # one has data: with no beam there is no bundle event near "now".
+    SNAPSHOT_BACKOFF = (600, 1800, 3600, 4 * 3600, 12 * 3600, 86400)
+
     def get_bundle(self, bundle: str, t: TimeLike = None) -> List[Measurement]:
         """Every device of ``bundle`` at the bundle event nearest to ``t``.
 
         With ``t=None`` the snapshot is taken ``snapshot_lag_seconds`` (120 s)
-        in the past: the server returns an empty file for bundle snapshots
-        within about a minute of now, while the event is still being stored.
+        in the past, because the server returns an empty file within about a
+        minute of now while the event is still being stored. If that is
+        empty (e.g. the beam is off) it steps back 10 min, 30 min, 1 h, 4 h,
+        12 h and 1 day and returns the first non-empty snapshot. An explicit
+        ``t`` is never moved.
         """
-        params = {"b": bundle, "f": "csv", "t": to_server(self._snapshot_time(t))}
-        return self._parse_csv(self.raw_get("data/data", params))
+        def snap(ts: float) -> List[Measurement]:
+            return self._parse_csv(self.raw_get("data/data",
+                                                {"b": bundle, "f": "csv", "t": to_server(ts)}))
+        if t is not None:
+            return snap(self._time(t))
+        now = time.time()
+        rows = snap(now - self.settings.snapshot_lag_seconds)
+        for age in self.SNAPSHOT_BACKOFF:
+            if rows:
+                break
+            rows = snap(now - age)
+        return rows
 
     def iter_bundle_series(self, bundle: str, t0: TimeLike, t1: TimeLike = None,
                            devices: Optional[Iterable[str]] = None,
@@ -272,10 +289,21 @@ class IFBeamClient:
     # ---------------------------------------------------------- event queries
     def get_event_snapshot(self, event: str, t: TimeLike = None,
                            devices: Optional[Iterable[str]] = None) -> List[Measurement]:
-        """Every device read on ``event`` at the occurrence nearest ``t``
-        (default ``snapshot_lag_seconds`` ago; the newest occurrence is
-        incomplete while its devices are still arriving)."""
-        params = {"e": event, "f": "csv", "t": to_server(self._snapshot_time(t))}
+        """Every device read on ``event`` at the occurrence nearest ``t``.
+
+        With ``t=None`` the snapshot is taken ``snapshot_lag_seconds`` before
+        the event's newest stored occurrence (not before the wall clock): the
+        newest occurrence is incomplete while its devices arrive, and when
+        the beam stops the last stored event is partial too.
+        """
+        if t is None:
+            try:
+                ts = self.last_event_time(event).time - self.settings.snapshot_lag_seconds
+            except (IFBeamError, ValueError):
+                ts = self._snapshot_time(None)
+        else:
+            ts = self._time(t)
+        params = {"e": event, "f": "csv", "t": to_server(ts)}
         rows = self._parse_csv(self.raw_get("data/data", params), event=event)
         wanted = _name_filter(devices)
         seen, out = set(), []

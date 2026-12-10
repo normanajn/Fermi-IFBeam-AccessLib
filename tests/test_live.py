@@ -39,8 +39,10 @@ def test_chunk_boundaries_lossless(c):
 
 @live
 def test_vector_element(c):
-    m = c.get_variable("E:HIBTGT[2]", "e,a9", "-1h")
-    full = c.get_variable("E:HIBTGT[]", "e,a9", "-1h")
+    t = time.time() - 3600          # one instant, so both calls pick the same spill
+    m = c.get_variable("E:HIBTGT[2]", "e,a9", t)
+    full = c.get_variable("E:HIBTGT[]", "e,a9", t)
+    assert m.clock_ms == full.clock_ms
     assert m.values[0] == full.values[2]
 
 
