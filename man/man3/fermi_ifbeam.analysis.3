@@ -1,0 +1,45 @@
+.TH FERMI_IFBEAM.ANALYSIS 3 2026-12-10 "fermi-ifbeam-accesslib 0.1.0" "Fermi\-IFBeam\-AccessLib"
+.SH NAME
+fermi_ifbeam.analysis \- summary statistics, thinning and pandas conversion for IFBeam measurements
+.SH SYNOPSIS
+.nf
+.B from fermi_ifbeam.analysis import summarize, group_by_name, downsample, to_dataframe, to_wide
+.fi
+.SH DESCRIPTION
+Dependency\-free helpers for lists of \fBMeasurement\fR objects, plus an
+adapter to pandas, which is needed only by to_dataframe and to_wide
+(\fBpip install 'fermi\-ifbeam\-accesslib[pandas]'\fR).
+.SH FUNCTIONS
+.TP
+\fBsummarize\fR(rows, element=0, threshold=None, tz='UTC')\fR
+dict with count, valid (non\-NaN), first, last, units, name, mean, std (sample, n\-1), min, max, sum of element \fIelement\fR. With \fIthreshold\fR also fraction_above and sum_above: for E:TOR101 (E12 protons per spill) sum_above is the protons on target in units of 1e12 and fraction_above the beam\-on fraction.
+.TP
+\fBgroup_by_name\fR(rows)\fR
+dict device name \-> list of measurements.
+.TP
+\fBdownsample\fR(rows, max_points)\fR
+Every k\-th row so that at most \fImax_points\fR remain, last row kept. This thins; for averages use the server bins (bin_seconds).
+.TP
+\fBto_dataframe\fR(rows, tz='UTC', expand_vectors=False)\fR
+Long DataFrame with columns time (tz\-aware), clock_ms, event, name, units, value, values; with \fIexpand_vectors\fR the arrays become columns v0, v1, ... padded with NaN.
+.TP
+\fBto_wide\fR(rows, tz='UTC', element=0)\fR
+DataFrame indexed by time with one column per device (element \fIelement\fR of arrays). Devices of one bundle event have clocks about 1 ms apart, so they fall on neighbouring index entries; use \fBdf.resample('1s').mean()\fR or similar to align them on one row per spill.
+.SH EXAMPLES
+Hourly POT bar chart:
+.PP
+.RS 4
+.nf
+df = to_dataframe(c.get_variable_series('E:TOR101', 'e,a9', t0, t1))
+df.set_index('time')['value'].clip(lower=0).resample('1h').sum().plot.bar()
+.fi
+.RE
+.SH AUTHORS
+Andrew Norman, Fermilab.
+.SH SEE ALSO
+.BR fermi_ifbeam (3),
+.BR IFBeamClient (3),
+.BR IFBeamCatalog (3),
+.BR BeamFolder (3),
+.BR ifbeam (1),
+.BR ifbeam_access (3)

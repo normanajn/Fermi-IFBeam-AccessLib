@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <style>
+    table.head, table.foot { width: 100%; }
+    td.head-rtitle, td.foot-os { text-align: right; }
+    td.head-vol { text-align: center; }
+    .Nd, .Bf, .Op { display: inline; }
+    .Pa, .Ad { font-style: italic; }
+    .Ms { font-weight: bold; }
+    .Bl-diag > dt { font-weight: bold; }
+    code.Nm, .Fl, .Cm, .Ic, code.In, .Fd, .Fn, .Cd { font-weight: bold;
+      font-family: inherit; }
+  </style>
+  <title>FERMI_IFBEAM(3)</title>
+</head>
+<body>
+<table class="head">
+  <tr>
+    <td class="head-ltitle">FERMI_IFBEAM(3)</td>
+    <td class="head-vol">Fermi-IFBeam-AccessLib</td>
+    <td class="head-rtitle">FERMI_IFBEAM(3)</td>
+  </tr>
+</table>
+<div class="manual-text">
+<section class="Sh">
+<h1 class="Sh" id="NAME"><a class="permalink" href="#NAME">NAME</a></h1>
+<p class="Pp">fermi_ifbeam - Python access library for the Fermilab IFBeam data
+    server</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="SYNOPSIS"><a class="permalink" href="#SYNOPSIS">SYNOPSIS</a></h1>
+<pre><b>from fermi_ifbeam import IFBeamClient, IFBeamCatalog, BeamFolder, load_settings</b></pre>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="DESCRIPTION"><a class="permalink" href="#DESCRIPTION">DESCRIPTION</a></h1>
+<p class="Pp">The package reads the IFBeam beam-instrumentation database. The
+    public data API (device, bundle and event queries, collector status, data
+    quality) needs no authentication and is reached through
+    <b>IFBeamClient</b>(3). The bundle catalogue lives in the SSO-protected web
+    application and is reached through <b>IFBeamCatalog</b>(3), which uses
+    <b>requests_fermi_sso</b> from Fermi-SSO-AccessLib. <b>BeamFolder</b>(3)
+    ports the legacy ifbeam C++ API. Analysis helpers and the pandas adapter are
+    in <b>fermi_ifbeam.analysis</b>(3). Python 3.9 or later; core dependencies
+    are requests and PyYAML.</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="CLASSES_AND_FUNCTIONS"><a class="permalink" href="#CLASSES_AND_FUNCTIONS">CLASSES
+  AND FUNCTIONS</a></h1>
+<dl class="Bl-tag">
+  <dt id="load_settings"><a class="permalink" href="#load_settings"><b>load_settings</b>(overrides=None,
+    config_file=None, env_file=None, use_env_file=True, environ=None)</a></dt>
+  <dd>Resolve a <b>Settings</b> object. Priority, highest first:
+      <i>overrides</i> (keys are Settings field names; None values are ignored;
+      unknown keys raise KeyError), environment, .env file, YAML file(s),
+      defaults. <i>environ</i> replaces os.environ (for tests).
+      <b>Settings.sources</b> maps each changed field to its origin.</dd>
+  <dt id="Settings"><a class="permalink" href="#Settings"><b>Settings</b></a></dt>
+  <dd>Dataclass with fields urls, status_urls, timeout, retries, retry_backoff,
+      user_agent, variable_chunk_seconds, bundle_chunk_seconds,
+      snapshot_lag_seconds, tz, naive_tz, use_native, cache_enabled, cache_url,
+      cache_min_age_seconds, app_url, sso_cookie_file, sso_auth, sso_user,
+      mcp_max_rows. <b>as_dict(with_sources=False)</b> returns them as a
+    dict.</dd>
+  <dt id="Measurement"><a class="permalink" href="#Measurement"><b>Measurement</b>(name,
+    clock_ms, values, units='', event='')</a></dt>
+  <dd>Frozen dataclass for one reading. <b>values</b> is a tuple (one element
+      for scalars); <b>clock_ms</b> is integer epoch milliseconds UTC.
+      Properties <b>time</b> (epoch seconds), <b>value</b> (first element, NaN
+      if none), <b>is_vector</b>; methods <b>datetime(tz)</b> and
+      <b>to_dict(tz)</b>.</dd>
+  <dt id="LastEvent"><a class="permalink" href="#LastEvent"><b>LastEvent</b>(event,
+    clock_ms, time_text)</a></dt>
+  <dd>Newest stored occurrence of an event; property <b>time</b>.</dd>
+  <dt id="BundleInfo,"><a class="permalink" href="#BundleInfo,"><b>BundleInfo,
+    BundleDefinition, BundleHistoryEntry</b></a></dt>
+  <dd>Catalogue records; see <b>IFBeamCatalog</b>(3).</dd>
+  <dt id="CollectorHeartbeat"><a class="permalink" href="#CollectorHeartbeat"><b>CollectorHeartbeat</b>(collector,
+    host, last_seen, pid)</a></dt>
+  <dd>One collector heartbeat; <b>age(now)</b>, <b>to_dict(now, tz)</b>.</dd>
+  <dt id="parse_time"><a class="permalink" href="#parse_time"><b>parse_time</b>(value,
+    now=None, naive_tz='America/Chicago')</a></dt>
+  <dd>Any accepted time to epoch seconds (see TIME SPECIFICATIONS). Raises
+      ValueError for unrecognised strings.</dd>
+  <dt id="format_time"><a class="permalink" href="#format_time"><b>format_time</b>(epoch,
+    tz='UTC')</a></dt>
+  <dd>ISO-8601 string with offset and millisecond precision.</dd>
+</dl>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="EXCEPTIONS"><a class="permalink" href="#EXCEPTIONS">EXCEPTIONS</a></h1>
+<dl class="Bl-tag">
+  <dt id="IFBeamError"><a class="permalink" href="#IFBeamError"><b>IFBeamError</b></a></dt>
+  <dd>Base class of every exception raised by the package.</dd>
+  <dt id="ConnectionFailed"><a class="permalink" href="#ConnectionFailed"><b>ConnectionFailed</b></a></dt>
+  <dd>No configured host answered (after retries and failover).</dd>
+  <dt id="HTTPError"><a class="permalink" href="#HTTPError"><b>HTTPError</b>(status,
+    url, body)</a></dt>
+  <dd>HTTP error status; attributes <b>status</b>, <b>url</b>, <b>body</b>.</dd>
+  <dt id="BadRequest"><a class="permalink" href="#BadRequest"><b>BadRequest</b></a></dt>
+  <dd>HTTP 400, e.g. &#x201C;Event must be specified&#x201D;.</dd>
+  <dt id="NotFound"><a class="permalink" href="#NotFound"><b>NotFound</b></a></dt>
+  <dd>HTTP 400 &#x201C;Bundle not found&#x201D; (subclass of BadRequest; the
+      server does not use 404).</dd>
+  <dt id="ServerError"><a class="permalink" href="#ServerError"><b>ServerError</b></a></dt>
+  <dd>HTTP 5xx. The server also answers 500 for unsupported format and time
+      combinations; these are not retried.</dd>
+  <dt id="SSOError"><a class="permalink" href="#SSOError"><b>SSOError</b></a></dt>
+  <dd>Fermilab SSO login failed, or Fermi-SSO-AccessLib is not installed.</dd>
+  <dt id="BeamFolderError"><a class="permalink" href="#BeamFolderError"><b>BeamFolderError</b></a></dt>
+  <dd>fermi_ifbeam.beamfolder: variable not found, no data, or stale data.</dd>
+</dl>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="TIME_SPECIFICATIONS"><a class="permalink" href="#TIME_SPECIFICATIONS">TIME
+  SPECIFICATIONS</a></h1>
+<p class="Pp">Times are resolved locally and sent to the server as epoch seconds
+    with millisecond precision. Accepted forms:</p>
+<dl class="Bl-tag">
+  <dt id="epoch"><a class="permalink" href="#epoch">epoch seconds</a></dt>
+  <dd><b>1796934686</b>, <b>1796934686.5</b>; values above 1e11 are taken as
+      milliseconds.</dd>
+  <dt id="ISO"><a class="permalink" href="#ISO">ISO-8601</a></dt>
+  <dd><b>2026-12-10T14:31:26</b> (no offset: <b>--naive-tz</b>, default
+      America/Chicago), <b>2026-12-10 14:31:26-06:00</b>,
+      <b>2026-12-10T20:31:26Z</b>.</dd>
+  <dt id="relative"><a class="permalink" href="#relative">relative</a></dt>
+  <dd><b>-30s</b>, <b>-5m</b>, <b>-2h</b>, <b>-1d</b>, <b>-1w</b>,
+      <b>-1h30m</b>, <b>now-10m</b>, <b>+5m</b>.</dd>
+  <dt id="keywords"><a class="permalink" href="#keywords">keywords</a></dt>
+  <dd><b>now</b>, <b>today</b> and <b>yesterday</b> (local midnight in the naive
+      zone).</dd>
+</dl>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="ENVIRONMENT"><a class="permalink" href="#ENVIRONMENT">ENVIRONMENT</a></h1>
+<p class="Pp">Settings resolve in this order, highest first: command line,
+    environment, .env file, YAML configuration file, built-in defaults.</p>
+<dl class="Bl-tag">
+  <dt id="IFBEAM_URLS"><a class="permalink" href="#IFBEAM_URLS"><b>IFBEAM_URLS,
+    <b>IFBEAM_URL</b></b></a></dt>
+  <dd>Comma-separated data server URLs.</dd>
+  <dt id="IFBEAM_STATUS_URLS"><a class="permalink" href="#IFBEAM_STATUS_URLS"><b>IFBEAM_STATUS_URLS</b></a></dt>
+  <dd>URLs for the /memdb and /bmon status routes (default dbdata3vm, dbweb-a;
+      the ifb-data alias does not serve them).</dd>
+  <dt id="IFBEAM_TIMEOUT"><a class="permalink" href="#IFBEAM_TIMEOUT"><b>IFBEAM_TIMEOUT,
+    <b>IFBEAM_RETRIES</b>, <b>IFBEAM_RETRY_BACKOFF</b></b></a></dt>
+  <dd>HTTP timeout, retries per host, initial retry back-off in seconds (doubled
+      each retry).</dd>
+  <dt id="IFBEAM_USER_AGENT"><a class="permalink" href="#IFBEAM_USER_AGENT"><b>IFBEAM_USER_AGENT</b></a></dt>
+  <dd>HTTP User-Agent (default fermi-ifbeam-accesslib/<i>version</i>).</dd>
+  <dt id="IFBEAM_VAR_CHUNK"><a class="permalink" href="#IFBEAM_VAR_CHUNK"><b>IFBEAM_VAR_CHUNK,
+    <b>IFBEAM_BUNDLE_CHUNK</b></b></a></dt>
+  <dd>Request length in seconds for device intervals (3600) and bundle intervals
+      (300).</dd>
+  <dt id="IFBEAM_SNAPSHOT_LAG"><a class="permalink" href="#IFBEAM_SNAPSHOT_LAG"><b>IFBEAM_SNAPSHOT_LAG</b></a></dt>
+  <dd>Default age of bundle and event snapshots in seconds (120).</dd>
+  <dt id="IFBEAM_TZ"><a class="permalink" href="#IFBEAM_TZ"><b>IFBEAM_TZ,
+    <b>IFBEAM_NAIVE_TZ</b></b></a></dt>
+  <dd>Output zone (UTC) and zone of offset-less input times
+    (America/Chicago).</dd>
+  <dt id="IFBEAM_USE_NATIVE"><a class="permalink" href="#IFBEAM_USE_NATIVE"><b>IFBEAM_USE_NATIVE</b></a></dt>
+  <dd>0 disables the C++ parser.</dd>
+  <dt id="IFBEAM_CACHE"><a class="permalink" href="#IFBEAM_CACHE"><b>IFBEAM_CACHE,
+    <b>IFBEAM_CACHE_URL</b>, <b>IFBEAM_CACHE_MIN_AGE</b></b></a></dt>
+  <dd>Response cache switch, SQLAlchemy URL, minimum age in seconds of cacheable
+      intervals.</dd>
+  <dt id="IFBEAM_APP_URL"><a class="permalink" href="#IFBEAM_APP_URL"><b>IFBEAM_APP_URL,
+    <b>IFBEAM_SSO_AUTH</b>, <b>IFBEAM_SSO_COOKIE_FILE</b>,
+    <b>IFBEAM_SSO_USER</b></b></a></dt>
+  <dd>SSO catalogue settings. The Fermi-SSO-AccessLib names
+      <b>FERMI_SSO_AUTH</b>, <b>FERMI_SSO_COOKIE_FILE</b> and <b>FERMI_USER</b>
+      are honoured when the IFBEAM_ name is unset; <b>FERMI_PASSWORD</b>
+      supplies the password for <b>--sso-auth password</b>.</dd>
+  <dt id="IFBEAM_MCP_MAX_ROWS"><a class="permalink" href="#IFBEAM_MCP_MAX_ROWS"><b>IFBEAM_MCP_MAX_ROWS</b></a></dt>
+  <dd>Row cap per MCP tool result (2000).</dd>
+  <dt id="IFBEAM_CONFIG"><a class="permalink" href="#IFBEAM_CONFIG"><b>IFBEAM_CONFIG</b></a></dt>
+  <dd>YAML configuration file.</dd>
+</dl>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="FILES"><a class="permalink" href="#FILES">FILES</a></h1>
+<dl class="Bl-tag">
+  <dt><i>./config/ifbeam.yaml,
+    <i>~/.config/fermi_ifbeam/ifbeam.yaml</i></i></dt>
+  <dd>YAML configuration; the first overrides the second. Sections and keys:
+      <b>server</b> (urls, status_urls, timeout, retries, retry_backoff,
+      user_agent), <b>query</b> (variable_chunk_seconds, bundle_chunk_seconds,
+      snapshot_lag_seconds, use_native), <b>time</b> (output_tz, naive_tz),
+      <b>cache</b> (enabled, url, min_age_seconds), <b>sso</b> (app_url, auth,
+      cookie_file, user), <b>mcp</b> (max_rows).</dd>
+  <dt><i>./.env, <i>~/.fermi_ifbeam.env</i></i></dt>
+  <dd>KEY=VALUE files with the variables of ENVIRONMENT.</dd>
+  <dt><i>~/.fermi_sso.cookies</i></dt>
+  <dd>Fermilab SSO cookie jar (mode 600); treat it like a password.</dd>
+  <dt><i>~/.cache/fermi_ifbeam/cache.sqlite</i></dt>
+  <dd>Default response cache.</dd>
+</dl>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="ENVIRONMENT~2"><a class="permalink" href="#ENVIRONMENT~2">ENVIRONMENT</a></h1>
+<p class="Pp">Settings resolve in this order, highest first: command line,
+    environment, .env file, YAML configuration file, built-in defaults.</p>
+<dl class="Bl-tag">
+  <dt id="IFBEAM_URLS~2"><a class="permalink" href="#IFBEAM_URLS~2"><b>IFBEAM_URLS,
+    <b>IFBEAM_URL</b></b></a></dt>
+  <dd>Comma-separated data server URLs.</dd>
+  <dt id="IFBEAM_STATUS_URLS~2"><a class="permalink" href="#IFBEAM_STATUS_URLS~2"><b>IFBEAM_STATUS_URLS</b></a></dt>
+  <dd>URLs for the /memdb and /bmon status routes (default dbdata3vm, dbweb-a;
+      the ifb-data alias does not serve them).</dd>
+  <dt id="IFBEAM_TIMEOUT~2"><a class="permalink" href="#IFBEAM_TIMEOUT~2"><b>IFBEAM_TIMEOUT,
+    <b>IFBEAM_RETRIES</b>, <b>IFBEAM_RETRY_BACKOFF</b></b></a></dt>
+  <dd>HTTP timeout, retries per host, initial retry back-off in seconds (doubled
+      each retry).</dd>
+  <dt id="IFBEAM_USER_AGENT~2"><a class="permalink" href="#IFBEAM_USER_AGENT~2"><b>IFBEAM_USER_AGENT</b></a></dt>
+  <dd>HTTP User-Agent (default fermi-ifbeam-accesslib/<i>version</i>).</dd>
+  <dt id="IFBEAM_VAR_CHUNK~2"><a class="permalink" href="#IFBEAM_VAR_CHUNK~2"><b>IFBEAM_VAR_CHUNK,
+    <b>IFBEAM_BUNDLE_CHUNK</b></b></a></dt>
+  <dd>Request length in seconds for device intervals (3600) and bundle intervals
+      (300).</dd>
+  <dt id="IFBEAM_SNAPSHOT_LAG~2"><a class="permalink" href="#IFBEAM_SNAPSHOT_LAG~2"><b>IFBEAM_SNAPSHOT_LAG</b></a></dt>
+  <dd>Default age of bundle and event snapshots in seconds (120).</dd>
+  <dt id="IFBEAM_TZ~2"><a class="permalink" href="#IFBEAM_TZ~2"><b>IFBEAM_TZ,
+    <b>IFBEAM_NAIVE_TZ</b></b></a></dt>
+  <dd>Output zone (UTC) and zone of offset-less input times
+    (America/Chicago).</dd>
+  <dt id="IFBEAM_USE_NATIVE~2"><a class="permalink" href="#IFBEAM_USE_NATIVE~2"><b>IFBEAM_USE_NATIVE</b></a></dt>
+  <dd>0 disables the C++ parser.</dd>
+  <dt id="IFBEAM_CACHE~2"><a class="permalink" href="#IFBEAM_CACHE~2"><b>IFBEAM_CACHE,
+    <b>IFBEAM_CACHE_URL</b>, <b>IFBEAM_CACHE_MIN_AGE</b></b></a></dt>
+  <dd>Response cache switch, SQLAlchemy URL, minimum age in seconds of cacheable
+      intervals.</dd>
+  <dt id="IFBEAM_APP_URL~2"><a class="permalink" href="#IFBEAM_APP_URL~2"><b>IFBEAM_APP_URL,
+    <b>IFBEAM_SSO_AUTH</b>, <b>IFBEAM_SSO_COOKIE_FILE</b>,
+    <b>IFBEAM_SSO_USER</b></b></a></dt>
+  <dd>SSO catalogue settings. The Fermi-SSO-AccessLib names
+      <b>FERMI_SSO_AUTH</b>, <b>FERMI_SSO_COOKIE_FILE</b> and <b>FERMI_USER</b>
+      are honoured when the IFBEAM_ name is unset; <b>FERMI_PASSWORD</b>
+      supplies the password for <b>--sso-auth password</b>.</dd>
+  <dt id="IFBEAM_MCP_MAX_ROWS~2"><a class="permalink" href="#IFBEAM_MCP_MAX_ROWS~2"><b>IFBEAM_MCP_MAX_ROWS</b></a></dt>
+  <dd>Row cap per MCP tool result (2000).</dd>
+  <dt id="IFBEAM_CONFIG~2"><a class="permalink" href="#IFBEAM_CONFIG~2"><b>IFBEAM_CONFIG</b></a></dt>
+  <dd>YAML configuration file.</dd>
+</dl>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="FILES~2"><a class="permalink" href="#FILES~2">FILES</a></h1>
+<dl class="Bl-tag">
+  <dt><i>./config/ifbeam.yaml,
+    <i>~/.config/fermi_ifbeam/ifbeam.yaml</i></i></dt>
+  <dd>YAML configuration; the first overrides the second. Sections and keys:
+      <b>server</b> (urls, status_urls, timeout, retries, retry_backoff,
+      user_agent), <b>query</b> (variable_chunk_seconds, bundle_chunk_seconds,
+      snapshot_lag_seconds, use_native), <b>time</b> (output_tz, naive_tz),
+      <b>cache</b> (enabled, url, min_age_seconds), <b>sso</b> (app_url, auth,
+      cookie_file, user), <b>mcp</b> (max_rows).</dd>
+  <dt><i>./.env, <i>~/.fermi_ifbeam.env</i></i></dt>
+  <dd>KEY=VALUE files with the variables of ENVIRONMENT.</dd>
+  <dt><i>~/.fermi_sso.cookies</i></dt>
+  <dd>Fermilab SSO cookie jar (mode 600); treat it like a password.</dd>
+  <dt><i>~/.cache/fermi_ifbeam/cache.sqlite</i></dt>
+  <dd>Default response cache.</dd>
+</dl>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="EXIT_STATUS"><a class="permalink" href="#EXIT_STATUS">EXIT
+  STATUS</a></h1>
+<dl class="Bl-tag">
+  <dt><b>0</b></dt>
+  <dd>Success.</dd>
+  <dt><b>1</b></dt>
+  <dd>No data matched, or (ifbeam-status) the collectors are unhealthy.</dd>
+  <dt><b>2</b></dt>
+  <dd>Usage error, including an unparsable time.</dd>
+  <dt><b>3</b></dt>
+  <dd>SSO login failed or Fermi-SSO-AccessLib is not installed.</dd>
+  <dt><b>4</b></dt>
+  <dd>Server or connection error (HTTP 400 &#x201C;Bundle not found&#x201D;,
+      HTTP 5xx, no host reachable).</dd>
+</dl>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="EXAMPLES"><a class="permalink" href="#EXAMPLES">EXAMPLES</a></h1>
+<p class="Pp">Settings from a specific file with one override:</p>
+<p class="Pp"></p>
+<div class="Bd-indent">
+<pre>from fermi_ifbeam import load_settings, IFBeamClient
+s = load_settings({'timeout': 30}, config_file='config/ifbeam.yaml')
+print(s.as_dict(with_sources=True)['timeout'])
+c = IFBeamClient(s)</pre>
+</div>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="AUTHORS"><a class="permalink" href="#AUTHORS">AUTHORS</a></h1>
+<p class="Pp">Andrew Norman, Fermilab.</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="SEE_ALSO"><a class="permalink" href="#SEE_ALSO">SEE
+  ALSO</a></h1>
+<p class="Pp"><b>IFBeamClient</b>(3), <b>IFBeamCatalog</b>(3),
+    <b>BeamFolder</b>(3), <b>fermi_ifbeam.analysis</b>(3), <b>ifbeam</b>(1),
+    <b>ifbeam_access</b>(3)</p>
+</section>
+</div>
+<table class="foot">
+  <tr>
+    <td class="foot-date">2026-12-10</td>
+    <td class="foot-os">fermi-ifbeam-accesslib 0.1.0</td>
+  </tr>
+</table>
+</body>
+</html>

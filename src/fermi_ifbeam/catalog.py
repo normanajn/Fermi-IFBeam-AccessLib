@@ -20,6 +20,10 @@ from .errors import HTTPError, SSOError
 from .models import BundleDefinition, BundleHistoryEntry, BundleInfo
 from . import html_parsers as hp
 
+# The web app files bundles under experiment groups; the Booster Neutrino Beam
+# bundles are in group "uBooNe".
+GROUP_ALIASES = {"bnb": "uBooNe", "booster": "uBooNe", "microboone": "uBooNe"}
+
 
 class IFBeamCatalog:
     """Bundle and event catalogue.
@@ -112,7 +116,8 @@ class IFBeamCatalog:
             rx = re.compile(pattern, re.I)
             rows = [b for b in rows if rx.search(b.name)]
         if group:
-            rows = [b for b in rows if b.group.lower() == group.lower()]
+            g = GROUP_ALIASES.get(group.lower(), group).lower()
+            rows = [b for b in rows if b.group.lower() == g]
         if event:
             rows = [b for b in rows if b.event == event]
         return rows

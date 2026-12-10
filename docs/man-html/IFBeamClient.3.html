@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <style>
+    table.head, table.foot { width: 100%; }
+    td.head-rtitle, td.foot-os { text-align: right; }
+    td.head-vol { text-align: center; }
+    .Nd, .Bf, .Op { display: inline; }
+    .Pa, .Ad { font-style: italic; }
+    .Ms { font-weight: bold; }
+    .Bl-diag > dt { font-weight: bold; }
+    code.Nm, .Fl, .Cm, .Ic, code.In, .Fd, .Fn, .Cd { font-weight: bold;
+      font-family: inherit; }
+  </style>
+  <title>IFBEAMCLIENT(3)</title>
+</head>
+<body>
+<table class="head">
+  <tr>
+    <td class="head-ltitle">IFBEAMCLIENT(3)</td>
+    <td class="head-vol">Fermi-IFBeam-AccessLib</td>
+    <td class="head-rtitle">IFBEAMCLIENT(3)</td>
+  </tr>
+</table>
+<div class="manual-text">
+<section class="Sh">
+<h1 class="Sh" id="NAME"><a class="permalink" href="#NAME">NAME</a></h1>
+<p class="Pp">IFBeamClient - client for the public IFBeam data, status and
+    beam-monitor routes</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="SYNOPSIS"><a class="permalink" href="#SYNOPSIS">SYNOPSIS</a></h1>
+<pre><b>from fermi_ifbeam import IFBeamClient</b>
+<b>c = IFBeamClient(settings=None, session=None, **</b><i>overrides</i><b>)</b></pre>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="DESCRIPTION"><a class="permalink" href="#DESCRIPTION">DESCRIPTION</a></h1>
+<p class="Pp">Reads <b>/ifbeam/data</b>, <b>/ifbeam/memdb</b> and
+    <b>/ifbeam/bmon</b>. Without <i>settings</i>,
+    <b>load_settings</b>(<i>overrides</i>) is used, so keyword arguments such as
+    <b>urls=[...]</b>, <b>timeout=30</b> or <b>cache_enabled=True</b> override
+    every other source. <i>session</i> reuses an existing requests.Session.</p>
+<p class="Pp">Data requests go to <b>urls</b> in order; status and beam-monitor
+    requests to <b>status_urls</b> (the ifb-data alias serves only
+    /ifbeam/data). Connection errors and HTTP 503/504 are retried <b>retries</b>
+    times per host with doubling back-off; HTTP 502 fails over at once and the
+    host is skipped for that route afterwards; the last host that answered is
+    tried first next time. HTTP 4xx and 500 raise immediately (see
+    <b>fermi_ifbeam</b>(3) EXCEPTIONS).</p>
+<p class="Pp">All time arguments accept the forms of <b>parse_time</b>: epoch
+    seconds or milliseconds, ISO-8601 (no offset means <b>naive_tz</b>,
+    America/Chicago), datetime, relative strings (<b>-1h</b>) and
+    <b>now</b>/<b>today</b>/<b>yesterday</b>. They are sent as epoch seconds
+    with millisecond precision. A <i>t1</i> of None means now. Variable names
+    may select one array element, <b>E:HIBTGT[2]</b>: the array
+    <b>E:HIBTGT[]</b> is fetched and the element sliced locally.</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="DATA_METHODS"><a class="permalink" href="#DATA_METHODS">DATA
+  METHODS</a></h1>
+<dl class="Bl-tag">
+  <dt id="get_variable"><a class="permalink" href="#get_variable"><b>get_variable</b>(variable,
+    event, t=None)</a></dt>
+  <dd>Sample nearest <i>t</i> (latest if None) as a Measurement, or None.
+      Fetched as XML (single-time CSV is broken on the server).</dd>
+  <dt id="get_variable_series"><a class="permalink" href="#get_variable_series"><b>get_variable_series</b>(variable,
+    event, t0, t1=None, bin_seconds=None, chunk_seconds=None)</a></dt>
+  <dd>Every sample in [t0, t1], fetched as CSV in chunks of
+      <b>variable_chunk_seconds</b> and de-duplicated on (name, clock). With
+      <i>bin_seconds</i> one request to the binned JSON route: one Measurement
+      per bin holding the bin mean.</dd>
+  <dt id="iter_variable_series"><a class="permalink" href="#iter_variable_series"><b>iter_variable_series</b>(variable,
+    event, t0, t1=None, chunk_seconds=None)</a></dt>
+  <dd>Generator form, one chunk in memory at a time.</dd>
+  <dt id="get_variables"><a class="permalink" href="#get_variables"><b>get_variables</b>(variables,
+    event, t0, t1=None)</a></dt>
+  <dd>dict name -&gt; series for several devices of one event.</dd>
+  <dt id="get_bundle"><a class="permalink" href="#get_bundle"><b>get_bundle</b>(bundle,
+    t=None)</a></dt>
+  <dd>Every device of <i>bundle</i> at the event nearest <i>t</i>; default now
+      minus <b>snapshot_lag_seconds</b> (the server returns an empty snapshot
+      within about a minute of now).</dd>
+  <dt id="get_bundle_series"><a class="permalink" href="#get_bundle_series"><b>get_bundle_series</b>(bundle,
+    t0, t1=None, devices=None, chunk_seconds=None)</a></dt>
+  <dd>Every reading in [t0, t1] in chunks of <b>bundle_chunk_seconds</b>.
+      <i>devices</i> is a list of names or globs (brackets literal).
+      Measurements carry no event (the bundle files have none).</dd>
+  <dt id="iter_bundle_series"><a class="permalink" href="#iter_bundle_series"><b>iter_bundle_series</b>(...)</a></dt>
+  <dd>Generator form of get_bundle_series.</dd>
+  <dt id="get_event_snapshot"><a class="permalink" href="#get_event_snapshot"><b>get_event_snapshot</b>(event,
+    t=None, devices=None)</a></dt>
+  <dd>Every device read on one occurrence of <i>event</i>; same default time as
+      get_bundle.</dd>
+  <dt id="list_event_devices"><a class="permalink" href="#list_event_devices"><b>list_event_devices</b>(event,
+    pattern=None)</a></dt>
+  <dd>Sorted list of {name, units, length} from the snapshot.</dd>
+  <dt id="last_event_time"><a class="permalink" href="#last_event_time"><b>last_event_time</b>(event)</a></dt>
+  <dd>LastEvent for the newest stored occurrence.</dd>
+</dl>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="STATUS_AND_QUALITY_METHODS"><a class="permalink" href="#STATUS_AND_QUALITY_METHODS">STATUS
+  AND QUALITY METHODS</a></h1>
+<dl class="Bl-tag">
+  <dt id="health"><a class="permalink" href="#health"><b>health</b>(stale_after=120.0)</a></dt>
+  <dd>dict: ok, checked_at, heartbeats, stale_heartbeats, processes,
+      not_running, event_age_seconds.</dd>
+  <dt id="collector_heartbeats"><a class="permalink" href="#collector_heartbeats"><b>collector_heartbeats</b>()</a></dt>
+  <dd>List of CollectorHeartbeat.</dd>
+  <dt id="collector_processes"><a class="permalink" href="#collector_processes"><b>collector_processes</b>()</a></dt>
+  <dd>List of {host, collector, state, pid, reported}.</dd>
+  <dt id="collector_files"><a class="permalink" href="#collector_files"><b>collector_files</b>()</a></dt>
+  <dd>List of {collector, host, file, events, closed}.</dd>
+  <dt id="collector_events"><a class="permalink" href="#collector_events"><b>collector_events</b>(event='*')</a></dt>
+  <dd>dict event -&gt; {clock_ms, delay_ms, received}.</dd>
+  <dt id="replication_status"><a class="permalink" href="#replication_status"><b>replication_status</b>()</a></dt>
+  <dd>Latest timestamp and lag per realtime and historical database, from the
+      web application's public get_event_timestmaps route.</dd>
+  <dt id="data_loss"><a class="permalink" href="#data_loss"><b>data_loss</b>()</a></dt>
+  <dd>{count, loss} over 24 h.</dd>
+  <dt id="out_of_time_data"><a class="permalink" href="#out_of_time_data"><b>out_of_time_data</b>(window=86400,
+    event=None)</a></dt>
+  <dd>Devices stored with out-of-window clocks.</dd>
+  <dt id="logger_crosscheck"><a class="permalink" href="#logger_crosscheck"><b>logger_crosscheck</b>()</a></dt>
+  <dd>IFBeam versus ACNET data-logger counts of the A9 counter.</dd>
+  <dt id="spill_time"><a class="permalink" href="#spill_time"><b>spill_time</b>(t=None,
+    spill_type='a9', beamline='numimon')</a></dt>
+  <dd>Nearest spill from the beam-monitor service.</dd>
+  <dt id="memdb"><a class="permalink" href="#memdb"><b>memdb</b>(path)</a></dt>
+  <dd>Raw JSON of /ifbeam/memdb/get/Collector/<i>path</i>.</dd>
+  <dt id="raw_get"><a class="permalink" href="#raw_get"><b>raw_get</b>(path,
+    params=None, cache_t1=None)</a></dt>
+  <dd>Body of any GET under the base URL, with failover; <i>cache_t1</i> enables
+      the cache for an interval ending then.</dd>
+  <dt id="ping"><a class="permalink" href="#ping"><b>ping</b>()</a></dt>
+  <dd>Reachability and round-trip time of every data and status URL.</dd>
+</dl>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="ATTRIBUTES"><a class="permalink" href="#ATTRIBUTES">ATTRIBUTES</a></h1>
+<dl class="Bl-tag">
+  <dt id="settings"><a class="permalink" href="#settings"><b>settings</b>,
+    <b>urls</b>, <b>status_urls</b>, <b>session</b></a></dt>
+  <dd>Configuration in use.</dd>
+  <dt id="cache"><a class="permalink" href="#cache"><b>cache</b></a></dt>
+  <dd>ResponseCache when enabled, else None; <b>stats()</b> and
+    <b>clear()</b>.</dd>
+  <dt id="native"><a class="permalink" href="#native"><b>native</b></a></dt>
+  <dd>The fermi_ifbeam._native module when built and <b>use_native</b> is true;
+      used for CSV bodies over 64 kB.</dd>
+  <dt id="request_count"><a class="permalink" href="#request_count"><b>request_count</b>,
+    <b>last_url</b></a></dt>
+  <dd>HTTP requests made, and the last URL fetched.</dd>
+</dl>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="CACHE"><a class="permalink" href="#CACHE">CACHE</a></h1>
+<p class="Pp">With <b>cache_enabled</b>, each request whose interval ended at
+    least <b>cache_min_age_seconds</b> (600) ago is stored zlib-compressed in
+    the SQLAlchemy database <b>cache_url</b>, keyed on path and resolved
+    parameters. Snapshots and open intervals are never cached. Requires
+    SQLAlchemy (extra <b>[cache]</b>).</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="EXAMPLES"><a class="permalink" href="#EXAMPLES">EXAMPLES</a></h1>
+<p class="Pp">Protons on target for one day:</p>
+<p class="Pp"></p>
+<div class="Bd-indent">
+<pre>from fermi_ifbeam import IFBeamClient
+from fermi_ifbeam.analysis import summarize
+c = IFBeamClient()
+rows = c.get_variable_series('E:TOR101', 'e,a9', '2026-12-09T00:00', '2026-12-10T00:00')
+s = summarize(rows, threshold=0.5)
+print(s['sum_above'] * 1e12, 'protons; beam-on fraction', s['fraction_above'])</pre>
+</div>
+<p class="Pp">A bundle over ten minutes as a wide DataFrame:</p>
+<p class="Pp"></p>
+<div class="Bd-indent">
+<pre>from fermi_ifbeam.analysis import to_wide
+df = to_wide(c.get_bundle_series('NuMI_Muon', '-12m', '-2m', devices=['E:MM*']))</pre>
+</div>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="AUTHORS"><a class="permalink" href="#AUTHORS">AUTHORS</a></h1>
+<p class="Pp">Andrew Norman, Fermilab.</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="SEE_ALSO"><a class="permalink" href="#SEE_ALSO">SEE
+  ALSO</a></h1>
+<p class="Pp"><b>fermi_ifbeam</b>(3), <b>IFBeamCatalog</b>(3),
+    <b>BeamFolder</b>(3), <b>fermi_ifbeam.analysis</b>(3), <b>ifbeam</b>(1),
+    <b>ifbeam_access</b>(3)</p>
+</section>
+</div>
+<table class="foot">
+  <tr>
+    <td class="foot-date">2026-12-10</td>
+    <td class="foot-os">fermi-ifbeam-accesslib 0.1.0</td>
+  </tr>
+</table>
+</body>
+</html>

@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <style>
+    table.head, table.foot { width: 100%; }
+    td.head-rtitle, td.foot-os { text-align: right; }
+    td.head-vol { text-align: center; }
+    .Nd, .Bf, .Op { display: inline; }
+    .Pa, .Ad { font-style: italic; }
+    .Ms { font-weight: bold; }
+    .Bl-diag > dt { font-weight: bold; }
+    code.Nm, .Fl, .Cm, .Ic, code.In, .Fd, .Fn, .Cd { font-weight: bold;
+      font-family: inherit; }
+  </style>
+  <title>IFBEAM-MCP(1)</title>
+</head>
+<body>
+<table class="head">
+  <tr>
+    <td class="head-ltitle">IFBEAM-MCP(1)</td>
+    <td class="head-vol">Fermi-IFBeam-AccessLib</td>
+    <td class="head-rtitle">IFBEAM-MCP(1)</td>
+  </tr>
+</table>
+<div class="manual-text">
+<section class="Sh">
+<h1 class="Sh" id="NAME"><a class="permalink" href="#NAME">NAME</a></h1>
+<p class="Pp">ifbeam-mcp - read-only Model Context Protocol server for the
+    IFBeam data server</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="SYNOPSIS"><a class="permalink" href="#SYNOPSIS">SYNOPSIS</a></h1>
+<p class="Pp"><b>ifbeam-mcp</b> [<b>--transport</b>
+    <b>stdio</b>|<b>streamable-http</b>|<b>sse</b>] [<b>--host</b> <i>HOST</i>]
+    [<b>--port</b> <i>PORT</i>] [<i>options</i>]</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="DESCRIPTION"><a class="permalink" href="#DESCRIPTION">DESCRIPTION</a></h1>
+<p class="Pp">Serves the IFBeam client as MCP tools for Claude Code and other
+    MCP clients. With the default <b>stdio</b> transport the client starts the
+    server as a subprocess (see <i>.mcp.json</i> in the project); with
+    <b>streamable-http</b> it listens on <i>HOST</i>:<i>PORT</i> (see
+    <b>start-ifbeam-mcp</b>(1)). Requires Python 3.10 or later and the
+    <b>mcp</b> package (<b>pip install 'fermi-ifbeam-accesslib[mcp]'</b>). The
+    server's instructions explain devices, events, bundles, time syntax and
+    sizing to the model.</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="OPTIONS"><a class="permalink" href="#OPTIONS">OPTIONS</a></h1>
+<dl class="Bl-tag">
+  <dt id="transport"><a class="permalink" href="#transport"><b>--transport</b>
+    <i>T</i></a></dt>
+  <dd><b>stdio</b> (default), <b>streamable-http</b> or <b>sse</b>
+      (<b>$IFBEAM_MCP_TRANSPORT</b>).</dd>
+  <dt id="host"><a class="permalink" href="#host"><b>--host</b>
+    <i>HOST</i></a></dt>
+  <dd>Listen address for HTTP transports (<b>$IFBEAM_MCP_HOST</b>; 127.0.0.1).
+      The server has no authentication of its own: do not listen on a public
+      interface.</dd>
+  <dt id="port"><a class="permalink" href="#port"><b>--port</b>
+    <i>PORT</i></a></dt>
+  <dd>Listen port (<b>$IFBEAM_MCP_PORT</b>; 8765).</dd>
+  <dt id="config"><a class="permalink" href="#config"><b>--config</b>
+    <i>FILE</i></a></dt>
+  <dd>YAML configuration (<b>$IFBEAM_CONFIG</b>).</dd>
+  <dt id="env"><a class="permalink" href="#env"><b>--env-file</b>
+    <i>FILE</i></a></dt>
+  <dd>.env file.</dd>
+  <dt id="url"><a class="permalink" href="#url"><b>--url</b> <i>URL</i></a></dt>
+  <dd>Data server URL; repeatable.</dd>
+  <dt id="max"><a class="permalink" href="#max"><b>--max-rows</b>
+    <i>N</i></a></dt>
+  <dd>Row cap per result (<b>$IFBEAM_MCP_MAX_ROWS</b>; 2000).</dd>
+  <dt id="tz"><a class="permalink" href="#tz"><b>--tz</b> <i>ZONE</i></a></dt>
+  <dd>Zone of returned times (<b>$IFBEAM_TZ</b>; UTC).</dd>
+  <dt id="cache"><a class="permalink" href="#cache"><b>--cache</b></a></dt>
+  <dd>Enable the response cache.</dd>
+  <dt id="pid"><a class="permalink" href="#pid"><b>--pid-file</b>
+    <i>FILE</i></a></dt>
+  <dd>Write the process id to <i>FILE</i> and remove it on exit
+      (<b>$IFBEAM_MCP_PID_FILE</b>).</dd>
+  <dt id="V"><a class="permalink" href="#V"><b>-V</b>, <b>--version</b></a></dt>
+  <dd>Print the version.</dd>
+</dl>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="TOOLS"><a class="permalink" href="#TOOLS">TOOLS</a></h1>
+<p class="Pp">All tools are annotated read-only; none can change collector,
+    bundle or alert state.</p>
+<dl class="Bl-tag">
+  <dt id="ifbeam_get_variable"><a class="permalink" href="#ifbeam_get_variable"><b>ifbeam_get_variable</b>(variable,
+    event, time)</a></dt>
+  <dd>Value nearest a time (latest by default); found=false with a hint when
+      absent.</dd>
+  <dt id="ifbeam_get_series"><a class="permalink" href="#ifbeam_get_series"><b>ifbeam_get_series</b>(variable,
+    event, t0, t1, bin_seconds, max_points, output_file)</a></dt>
+  <dd>Time series with summary statistics; thinned to max_points.</dd>
+  <dt id="ifbeam_series_stats"><a class="permalink" href="#ifbeam_series_stats"><b>ifbeam_series_stats</b>(variable,
+    event, t0, t1, threshold, element)</a></dt>
+  <dd>count, mean, std, min, max, sum; with threshold fraction_above and
+      sum_above.</dd>
+  <dt id="ifbeam_get_bundle"><a class="permalink" href="#ifbeam_get_bundle"><b>ifbeam_get_bundle</b>(bundle,
+    time, devices)</a></dt>
+  <dd>Bundle snapshot (default two minutes ago).</dd>
+  <dt id="ifbeam_get_bundle_series"><a class="permalink" href="#ifbeam_get_bundle_series"><b>ifbeam_get_bundle_series</b>(bundle,
+    t0, t1, devices, max_rows, output_file)</a></dt>
+  <dd>Bundle readings with per-device statistics; spans over 6 h need
+      output_file.</dd>
+  <dt id="ifbeam_event_snapshot"><a class="permalink" href="#ifbeam_event_snapshot"><b>ifbeam_event_snapshot</b>(event,
+    time, devices, max_rows)</a></dt>
+  <dd>Every device of one event occurrence.</dd>
+  <dt id="ifbeam_list_event_devices"><a class="permalink" href="#ifbeam_list_event_devices"><b>ifbeam_list_event_devices</b>(event,
+    pattern)</a></dt>
+  <dd>Device names, units and array lengths.</dd>
+  <dt id="ifbeam_last_event_time"><a class="permalink" href="#ifbeam_last_event_time"><b>ifbeam_last_event_time</b>(event)</a></dt>
+  <dd>Newest stored occurrence and its age.</dd>
+  <dt id="ifbeam_collector_status"><a class="permalink" href="#ifbeam_collector_status"><b>ifbeam_collector_status</b>(detail,
+    stale_after)</a></dt>
+  <dd>detail: summary, heartbeats, processes, files, events, replication.</dd>
+  <dt id="ifbeam_data_quality"><a class="permalink" href="#ifbeam_data_quality"><b>ifbeam_data_quality</b>(window,
+    event)</a></dt>
+  <dd>Data loss, data-logger cross-check, out-of-time data.</dd>
+  <dt id="ifbeam_spill_time"><a class="permalink" href="#ifbeam_spill_time"><b>ifbeam_spill_time</b>(time,
+    spill_type, beamline)</a></dt>
+  <dd>Nearest spill from the beam-monitor service.</dd>
+  <dt id="ifbeam_list_bundles"><a class="permalink" href="#ifbeam_list_bundles"><b>ifbeam_list_bundles</b>(pattern,
+    group, event)</a></dt>
+  <dd>Bundle catalogue (SSO).</dd>
+  <dt id="ifbeam_get_bundle_definition"><a class="permalink" href="#ifbeam_get_bundle_definition"><b>ifbeam_get_bundle_definition</b>(name)</a></dt>
+  <dd>Devices and settings of one bundle (SSO).</dd>
+  <dt id="ifbeam_bundle_history"><a class="permalink" href="#ifbeam_bundle_history"><b>ifbeam_bundle_history</b>(name)</a></dt>
+  <dd>Change history of one bundle (SSO).</dd>
+  <dt id="ifbeam_list_events"><a class="permalink" href="#ifbeam_list_events"><b>ifbeam_list_events</b>()</a></dt>
+  <dd>Events with descriptions; live list with SSO, static table otherwise.</dd>
+  <dt id="ifbeam_parse_time"><a class="permalink" href="#ifbeam_parse_time"><b>ifbeam_parse_time</b>(time_text)</a></dt>
+  <dd>How a time string is interpreted.</dd>
+  <dt id="ifbeam_current_context"><a class="permalink" href="#ifbeam_current_context"><b>ifbeam_current_context</b>()</a></dt>
+  <dd>Version, resolved settings, host reachability.</dd>
+</dl>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="RESULT_SIZE"><a class="permalink" href="#RESULT_SIZE">RESULT
+  SIZE</a></h1>
+<p class="Pp">A 1 Hz device yields about 3600 rows per hour and NuMI_Physics_A9
+    about 1 MB per 2 minutes. Row results are capped at <b>mcp_max_rows</b>
+    (2000, <b>--max-rows</b>) by keeping every k-th row; the result then carries
+    <b>total_rows</b> and a <b>note</b>. Pass <b>output_file</b> (a path ending
+    in .csv, .json or .jsonl) to write every row to the local disk and receive
+    only a summary. For long spans of a single device use
+  <b>bin_seconds</b>.</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="ENVIRONMENT"><a class="permalink" href="#ENVIRONMENT">ENVIRONMENT</a></h1>
+<p class="Pp">Settings resolve in this order, highest first: command line,
+    environment, .env file, YAML configuration file, built-in defaults.</p>
+<dl class="Bl-tag">
+  <dt id="IFBEAM_URLS"><a class="permalink" href="#IFBEAM_URLS"><b>IFBEAM_URLS,
+    <b>IFBEAM_URL</b></b></a></dt>
+  <dd>Comma-separated data server URLs.</dd>
+  <dt id="IFBEAM_STATUS_URLS"><a class="permalink" href="#IFBEAM_STATUS_URLS"><b>IFBEAM_STATUS_URLS</b></a></dt>
+  <dd>URLs for the /memdb and /bmon status routes (default dbdata3vm, dbweb-a;
+      the ifb-data alias does not serve them).</dd>
+  <dt id="IFBEAM_TIMEOUT"><a class="permalink" href="#IFBEAM_TIMEOUT"><b>IFBEAM_TIMEOUT,
+    <b>IFBEAM_RETRIES</b>, <b>IFBEAM_RETRY_BACKOFF</b></b></a></dt>
+  <dd>HTTP timeout, retries per host, initial retry back-off in seconds (doubled
+      each retry).</dd>
+  <dt id="IFBEAM_USER_AGENT"><a class="permalink" href="#IFBEAM_USER_AGENT"><b>IFBEAM_USER_AGENT</b></a></dt>
+  <dd>HTTP User-Agent (default fermi-ifbeam-accesslib/<i>version</i>).</dd>
+  <dt id="IFBEAM_VAR_CHUNK"><a class="permalink" href="#IFBEAM_VAR_CHUNK"><b>IFBEAM_VAR_CHUNK,
+    <b>IFBEAM_BUNDLE_CHUNK</b></b></a></dt>
+  <dd>Request length in seconds for device intervals (3600) and bundle intervals
+      (300).</dd>
+  <dt id="IFBEAM_SNAPSHOT_LAG"><a class="permalink" href="#IFBEAM_SNAPSHOT_LAG"><b>IFBEAM_SNAPSHOT_LAG</b></a></dt>
+  <dd>Default age of bundle and event snapshots in seconds (120).</dd>
+  <dt id="IFBEAM_TZ"><a class="permalink" href="#IFBEAM_TZ"><b>IFBEAM_TZ,
+    <b>IFBEAM_NAIVE_TZ</b></b></a></dt>
+  <dd>Output zone (UTC) and zone of offset-less input times
+    (America/Chicago).</dd>
+  <dt id="IFBEAM_USE_NATIVE"><a class="permalink" href="#IFBEAM_USE_NATIVE"><b>IFBEAM_USE_NATIVE</b></a></dt>
+  <dd>0 disables the C++ parser.</dd>
+  <dt id="IFBEAM_CACHE"><a class="permalink" href="#IFBEAM_CACHE"><b>IFBEAM_CACHE,
+    <b>IFBEAM_CACHE_URL</b>, <b>IFBEAM_CACHE_MIN_AGE</b></b></a></dt>
+  <dd>Response cache switch, SQLAlchemy URL, minimum age in seconds of cacheable
+      intervals.</dd>
+  <dt id="IFBEAM_APP_URL"><a class="permalink" href="#IFBEAM_APP_URL"><b>IFBEAM_APP_URL,
+    <b>IFBEAM_SSO_AUTH</b>, <b>IFBEAM_SSO_COOKIE_FILE</b>,
+    <b>IFBEAM_SSO_USER</b></b></a></dt>
+  <dd>SSO catalogue settings. The Fermi-SSO-AccessLib names
+      <b>FERMI_SSO_AUTH</b>, <b>FERMI_SSO_COOKIE_FILE</b> and <b>FERMI_USER</b>
+      are honoured when the IFBEAM_ name is unset; <b>FERMI_PASSWORD</b>
+      supplies the password for <b>--sso-auth password</b>.</dd>
+  <dt id="IFBEAM_MCP_MAX_ROWS"><a class="permalink" href="#IFBEAM_MCP_MAX_ROWS"><b>IFBEAM_MCP_MAX_ROWS</b></a></dt>
+  <dd>Row cap per MCP tool result (2000).</dd>
+  <dt id="IFBEAM_CONFIG"><a class="permalink" href="#IFBEAM_CONFIG"><b>IFBEAM_CONFIG</b></a></dt>
+  <dd>YAML configuration file.</dd>
+</dl>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="FILES"><a class="permalink" href="#FILES">FILES</a></h1>
+<dl class="Bl-tag">
+  <dt><i>./config/ifbeam.yaml,
+    <i>~/.config/fermi_ifbeam/ifbeam.yaml</i></i></dt>
+  <dd>YAML configuration; the first overrides the second. Sections and keys:
+      <b>server</b> (urls, status_urls, timeout, retries, retry_backoff,
+      user_agent), <b>query</b> (variable_chunk_seconds, bundle_chunk_seconds,
+      snapshot_lag_seconds, use_native), <b>time</b> (output_tz, naive_tz),
+      <b>cache</b> (enabled, url, min_age_seconds), <b>sso</b> (app_url, auth,
+      cookie_file, user), <b>mcp</b> (max_rows).</dd>
+  <dt><i>./.env, <i>~/.fermi_ifbeam.env</i></i></dt>
+  <dd>KEY=VALUE files with the variables of ENVIRONMENT.</dd>
+  <dt><i>~/.fermi_sso.cookies</i></dt>
+  <dd>Fermilab SSO cookie jar (mode 600); treat it like a password.</dd>
+  <dt><i>~/.cache/fermi_ifbeam/cache.sqlite</i></dt>
+  <dd>Default response cache.</dd>
+</dl>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="EXAMPLES"><a class="permalink" href="#EXAMPLES">EXAMPLES</a></h1>
+<p class="Pp">Register with Claude Code for this project (stdio):</p>
+<p class="Pp"></p>
+<div class="Bd-indent">
+<pre>claude mcp add ifbeam --scope project -- ./venv/bin/ifbeam-mcp</pre>
+</div>
+<p class="Pp">Run as a local HTTP service:</p>
+<p class="Pp"></p>
+<div class="Bd-indent">
+<pre>ifbeam-mcp --transport streamable-http --host 127.0.0.1 --port 8765</pre>
+</div>
+<p class="Pp">Use a smaller row cap and Chicago times:</p>
+<p class="Pp"></p>
+<div class="Bd-indent">
+<pre>ifbeam-mcp --max-rows 500 --tz America/Chicago</pre>
+</div>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="AUTHORS"><a class="permalink" href="#AUTHORS">AUTHORS</a></h1>
+<p class="Pp">Andrew Norman, Fermilab.</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="SEE_ALSO"><a class="permalink" href="#SEE_ALSO">SEE
+  ALSO</a></h1>
+<p class="Pp"><b>ifbeam</b>(1), <b>ifbeam-var</b>(1), <b>ifbeam-bundle</b>(1),
+    <b>ifbeam-event</b>(1), <b>ifbeam-status</b>(1), <b>ifbeam-catalog</b>(1),
+    <b>ifbeam-diag</b>(1), <b>fermi_ifbeam</b>(3), <b>IFBeamClient</b>(3),
+    <b>fermi-sso-probe</b>(1), <b>start-ifbeam-mcp</b>(1),
+    <b>stop-ifbeam-mcp</b>(1)</p>
+</section>
+</div>
+<table class="foot">
+  <tr>
+    <td class="foot-date">2026-12-10</td>
+    <td class="foot-os">fermi-ifbeam-accesslib 0.1.0</td>
+  </tr>
+</table>
+</body>
+</html>

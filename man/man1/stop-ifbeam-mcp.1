@@ -1,0 +1,33 @@
+.TH STOP-IFBEAM-MCP 1 2026-12-10 "fermi-ifbeam-accesslib 0.1.0" "Fermi\-IFBeam\-AccessLib"
+.SH NAME
+stop\-ifbeam\-mcp \- stop the background IFBeam MCP server
+.SH SYNOPSIS
+.B stop\-ifbeam\-mcp.sh
+[\fB\-\-force\fR]
+.SH DESCRIPTION
+Reads \fIrun/ifbeam\-mcp.pid\fR, sends SIGTERM, waits up to 10 seconds,
+sends SIGKILL if the process is still alive, and removes the pid file and
+temporary files in \fIrun/\fR. A stale pid file (no such process) is removed.
+.SH OPTIONS
+.TP
+\fB\-\-force\fR
+Send SIGKILL immediately instead of waiting for a clean shutdown.
+.SH FILES
+.TP
+\fIrun/ifbeam\-mcp.pid\fR
+Process id written by \fBstart\-ifbeam\-mcp\fR(1).
+.SH EXIT STATUS
+0 when the server was stopped or was not running; non\-zero if it could not be stopped.
+.SH EXAMPLES
+Stop the server:
+.PP
+.RS 4
+.nf
+\&./stop\-ifbeam\-mcp.sh
+.fi
+.RE
+.SH AUTHORS
+Andrew Norman, Fermilab.
+.SH SEE ALSO
+.BR start-ifbeam-mcp (1),
+.BR ifbeam-mcp (1)

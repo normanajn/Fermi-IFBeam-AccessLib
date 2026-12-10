@@ -1,0 +1,227 @@
+.TH IFBEAM-BUNDLE 1 2026-12-10 "fermi-ifbeam-accesslib 0.1.0" "Fermi\-IFBeam\-AccessLib"
+.SH NAME
+ifbeam\-bundle \- read every device of an IFBeam bundle
+.SH SYNOPSIS
+.B ifbeam\-bundle
+[\fIoptions\fR] \fIBUNDLE\fR
+.br
+.B ifbeam bundle
+[\fIoptions\fR] \fIBUNDLE\fR
+.SH DESCRIPTION
+Reads a bundle, a named set of devices recorded on one event (for example
+\fBNuMI_Muon\fR, 20 devices on \fBe,a9\fR). Without an interval it prints the
+bundle at the event nearest \fB\-t\fR; without \fB\-t\fR, at now minus
+\fBsnapshot_lag_seconds\fR (120 s), because the server returns an empty bundle
+snapshot within about a minute of now. With an interval it prints every
+reading, fetched in chunks of \fBbundle_chunk_seconds\fR (300): bundles are
+large (NuMI_Physics_A9 is about 1 MB per 2 minutes). The bundle files carry
+no event column, so the event field is empty. Bundle names are listed by
+\fBifbeam\-catalog bundles\fR.
+.SH OPTIONS
+.TP
+\fIBUNDLE\fR
+Bundle name. An unknown name gives HTTP 400 \(lqBundle not found\(rq and exit status 4.
+.TP
+\fB\-\-device\fR \fIPATTERN\fR
+Only devices matching \fIPATTERN\fR, an exact name or a glob (\fBE:MM*\fR, \fBE:HP*[]\fR; brackets are literal). Repeatable.
+.TP
+\fB\-\-stats\fR
+Summary statistics per device instead of readings.
+.SS Time selection
+.TP
+\fB\-t\fR, \fB\-\-time\fR \fITIME\fR
+Single time: the sample nearest to \fITIME\fR. Without it the latest sample is returned (snapshots default to now minus \fBsnapshot_lag_seconds\fR, 120 s).
+.TP
+\fB\-\-t0\fR, \fB\-\-from\fR \fIT0\fR
+Interval start.
+.TP
+\fB\-\-t1\fR, \fB\-\-to\fR \fIT1\fR
+Interval end (default now). Needs \fB\-\-t0\fR or \fB\-\-last\fR.
+.TP
+\fB\-\-last\fR \fIDURATION\fR
+Interval of this length ending now, or at \fB\-\-t1\fR: \fB30s\fR, \fB5m\fR, \fB2h\fR, \fB1d\fR, \fB1h30m\fR.
+.SS Connection and configuration
+.TP
+\fB\-\-url\fR \fIURL\fR
+Data server base URL; repeat for an ordered failover list (\fB$IFBEAM_URLS\fR). Default: https://ifb\-data.fnal.gov:8104/ifbeam, https://dbdata3vm.fnal.gov:9443/ifbeam, https://dbweb\-a.fnal.gov:8443/ifbeam.
+.TP
+\fB\-\-timeout\fR \fISECONDS\fR
+HTTP timeout per request (\fB$IFBEAM_TIMEOUT\fR; 120).
+.TP
+\fB\-\-retries\fR \fIN\fR
+Retries per host on connection errors and HTTP 503/504 (\fB$IFBEAM_RETRIES\fR; 2). HTTP 502 fails over to the next host at once.
+.TP
+\fB\-\-config\fR \fIFILE\fR
+YAML configuration file (\fB$IFBEAM_CONFIG\fR). Default: ./config/ifbeam.yaml, then ~/.config/fermi_ifbeam/ifbeam.yaml.
+.TP
+\fB\-\-env\-file\fR \fIFILE\fR
+\&.env file to read (default ./.env, then ~/.fermi_ifbeam.env).
+.TP
+\fB\-\-no\-env\-file\fR
+Ignore .env files.
+.TP
+\fB\-\-cache\fR, \fB\-\-no\-cache\fR
+Enable or disable the local response cache (\fB$IFBEAM_CACHE\fR). Only intervals that ended at least \fBcache_min_age_seconds\fR (600) ago are cached.
+.TP
+\fB\-\-cache\-url\fR \fIURL\fR
+SQLAlchemy URL of the cache (\fB$IFBEAM_CACHE_URL\fR; sqlite:///~/.cache/fermi_ifbeam/cache.sqlite). A postgresql+psycopg2:// URL uses Postgres.
+.TP
+\fB\-\-no\-native\fR
+Do not use the optional C++ CSV parser (\fBfermi_ifbeam._native\fR).
+.TP
+\fB\-d\fR, \fB\-\-debug\fR
+Log HTTP requests and library debug messages to standard error.
+.TP
+\fB\-V\fR, \fB\-\-version\fR
+Print the version and exit.
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print a usage summary and exit.
+.SS Output
+.TP
+\fB\-f\fR, \fB\-\-format\fR \fBtable\fR|\fBcsv\fR|\fBjson\fR|\fBjsonl\fR
+Output format. Default: \fBtable\fR when standard output is a terminal, \fBcsv\fR otherwise. CSV rows are \fIevent,name,time,clock_ms,units,value...\fR with one column per array element.
+.TP
+\fB\-o\fR, \fB\-\-output\fR \fIFILE\fR
+Write to \fIFILE\fR instead of standard output.
+.TP
+\fB\-\-tz\fR \fIZONE\fR
+Zone for printed times: \fBUTC\fR, \fBlocal\fR, or an IANA name such as \fBAmerica/Chicago\fR (\fB$IFBEAM_TZ\fR; UTC).
+.TP
+\fB\-\-naive\-tz\fR \fIZONE\fR
+Zone assumed for input times without an offset (\fB$IFBEAM_NAIVE_TZ\fR; America/Chicago, the convention of the server and its web pages).
+.TP
+\fB\-\-max\-rows\fR \fIN\fR
+Print at most \fIN\fR rows, thinned evenly (every k\-th row, last row kept).
+.TP
+\fB\-\-elements\fR \fIN\fR
+Table format: show at most \fIN\fR array elements per row (default 8).
+.SH TIME SPECIFICATIONS
+Times are resolved locally and sent to the server as epoch seconds with
+millisecond precision. Accepted forms:
+.TP
+epoch seconds
+\fB1796934686\fR, \fB1796934686.5\fR; values above 1e11 are taken as milliseconds.
+.TP
+ISO\-8601
+\fB2026\-12\-10T14:31:26\fR (no offset: \fB\-\-naive\-tz\fR, default America/Chicago),
+\fB2026\-12\-10 14:31:26\-06:00\fR, \fB2026\-12\-10T20:31:26Z\fR.
+.TP
+relative
+\fB\-30s\fR, \fB\-5m\fR, \fB\-2h\fR, \fB\-1d\fR, \fB\-1w\fR, \fB\-1h30m\fR, \fBnow\-10m\fR, \fB+5m\fR.
+.TP
+keywords
+\fBnow\fR, \fBtoday\fR and \fByesterday\fR (local midnight in the naive zone).
+.SH ENVIRONMENT
+Settings resolve in this order, highest first: command line, environment,
+\&.env file, YAML configuration file, built\-in defaults.
+.TP
+.B IFBEAM_URLS\fR, \fBIFBEAM_URL
+Comma\-separated data server URLs.
+.TP
+.B IFBEAM_STATUS_URLS
+URLs for the /memdb and /bmon status routes (default dbdata3vm, dbweb\-a; the ifb\-data alias does not serve them).
+.TP
+.B IFBEAM_TIMEOUT\fR, \fBIFBEAM_RETRIES\fR, \fBIFBEAM_RETRY_BACKOFF
+HTTP timeout, retries per host, initial retry back\-off in seconds (doubled each retry).
+.TP
+.B IFBEAM_USER_AGENT
+HTTP User\-Agent (default fermi\-ifbeam\-accesslib/\fIversion\fR).
+.TP
+.B IFBEAM_VAR_CHUNK\fR, \fBIFBEAM_BUNDLE_CHUNK
+Request length in seconds for device intervals (3600) and bundle intervals (300).
+.TP
+.B IFBEAM_SNAPSHOT_LAG
+Default age of bundle and event snapshots in seconds (120).
+.TP
+.B IFBEAM_TZ\fR, \fBIFBEAM_NAIVE_TZ
+Output zone (UTC) and zone of offset\-less input times (America/Chicago).
+.TP
+.B IFBEAM_USE_NATIVE
+0 disables the C++ parser.
+.TP
+.B IFBEAM_CACHE\fR, \fBIFBEAM_CACHE_URL\fR, \fBIFBEAM_CACHE_MIN_AGE
+Response cache switch, SQLAlchemy URL, minimum age in seconds of cacheable intervals.
+.TP
+.B IFBEAM_APP_URL\fR, \fBIFBEAM_SSO_AUTH\fR, \fBIFBEAM_SSO_COOKIE_FILE\fR, \fBIFBEAM_SSO_USER
+SSO catalogue settings. The Fermi\-SSO\-AccessLib names \fBFERMI_SSO_AUTH\fR,
+\fBFERMI_SSO_COOKIE_FILE\fR and \fBFERMI_USER\fR are honoured when the
+IFBEAM_ name is unset; \fBFERMI_PASSWORD\fR supplies the password for \fB\-\-sso\-auth password\fR.
+.TP
+.B IFBEAM_MCP_MAX_ROWS
+Row cap per MCP tool result (2000).
+.TP
+.B IFBEAM_CONFIG
+YAML configuration file.
+.SH FILES
+.TP
+.I ./config/ifbeam.yaml\fR, \fI~/.config/fermi_ifbeam/ifbeam.yaml
+YAML configuration; the first overrides the second. Sections and keys:
+\fBserver\fR (urls, status_urls, timeout, retries, retry_backoff, user_agent),
+\fBquery\fR (variable_chunk_seconds, bundle_chunk_seconds, snapshot_lag_seconds, use_native),
+\fBtime\fR (output_tz, naive_tz),
+\fBcache\fR (enabled, url, min_age_seconds),
+\fBsso\fR (app_url, auth, cookie_file, user),
+\fBmcp\fR (max_rows).
+.TP
+.I ./.env\fR, \fI~/.fermi_ifbeam.env
+KEY=VALUE files with the variables of ENVIRONMENT.
+.TP
+.I ~/.fermi_sso.cookies
+Fermilab SSO cookie jar (mode 600); treat it like a password.
+.TP
+.I ~/.cache/fermi_ifbeam/cache.sqlite
+Default response cache.
+.SH EXIT STATUS
+.TP
+.B 0
+Success.
+.TP
+.B 1
+No data matched, or (ifbeam\-status) the collectors are unhealthy.
+.TP
+.B 2
+Usage error, including an unparsable time.
+.TP
+.B 3
+SSO login failed or Fermi\-SSO\-AccessLib is not installed.
+.TP
+.B 4
+Server or connection error (HTTP 400 \(lqBundle not found\(rq, HTTP 5xx, no host reachable).
+.SH EXAMPLES
+Current state of the NuMI muon monitors:
+.PP
+.RS 4
+.nf
+ifbeam\-bundle NuMI_Muon
+.fi
+.RE
+.PP
+Five minutes of the muon-monitor gas pressures as JSON lines:
+.PP
+.RS 4
+.nf
+ifbeam\-bundle NuMI_Muon \-\-last 5m \-\-device 'E:MM*GPR' \-f jsonl
+.fi
+.RE
+.PP
+Per-device statistics for a fixed hour:
+.PP
+.RS 4
+.nf
+ifbeam bundle NuMI_Muon \-\-t0 '2026\-12\-09 10:00' \-\-t1 '2026\-12\-09 11:00' \-\-stats \-f csv
+.fi
+.RE
+.SH AUTHORS
+Andrew Norman, Fermilab.
+.SH SEE ALSO
+.BR ifbeam (1),
+.BR ifbeam-var (1),
+.BR ifbeam-event (1),
+.BR ifbeam-status (1),
+.BR ifbeam-catalog (1),
+.BR ifbeam-diag (1),
+.BR ifbeam-mcp (1),
+.BR fermi_ifbeam (3),
+.BR IFBeamClient (3),
+.BR fermi-sso-probe (1)

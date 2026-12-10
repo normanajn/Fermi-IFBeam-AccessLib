@@ -1,0 +1,81 @@
+.TH BEAMFOLDER 3 2026-12-10 "fermi-ifbeam-accesslib 0.1.0" "Fermi\-IFBeam\-AccessLib"
+.SH NAME
+BeamFolder \- Python port of the legacy ifbeam BeamFolder and BeamFolderScanner
+.SH SYNOPSIS
+.nf
+.B from fermi_ifbeam import BeamFolder, BeamFolderScanner
+.BI "bf = BeamFolder(" bundle_name ", url='', time_width=1200.0, client=None)"
+.BI "sc = BeamFolderScanner(" bundle ", " start_time ", end_time=None, url='', time_width=1200.0, client=None)"
+.fi
+.SH DESCRIPTION
+Follows the semantics of fnal\-fife/ifbeam src/ifbeam.cc so that analysis
+code can be ported by changing the import. The folder caches one bundle
+interval of \fItime_width\fR seconds, aligned to 60 s (width \(<= 600),
+900 s (\(<= 2700) or 3600 s, fetched with \fBIFBeamClient.get_bundle_series\fR.
+Requests at times inside the cached window are answered locally.
+.PP
+Each device is matched to its own nearest sample: within one bundle event the
+devices carry clocks about 1 ms apart. A match must lie within
+\fBepsilon\fR (default 0.125 s) of the requested time. Errors raise
+\fBBeamFolderError\fR (the legacy WebAPIException).
+.SH METHODS
+.TP
+\fBget_named_data\fR(when, variable_list)\fR
+Values for a comma\-separated list such as \(lqE:TRTGTD@,E:HP121[3]\(rq. \fB[n]\fR selects element n of an array device; a \fB@\fR returns a (value, time) tuple instead of the value. Legacy: \fBGetNamedData\fR (returns a list instead of filling pointer arguments).
+.TP
+\fBget_named_vector\fR(when, variable_name)\fR
+(values, actual_time) for an array device such as \(lqE:HP121[]\(rq; raises if the nearest sample is more than \fBvalid_window\fR (120 s) away (\(lqonly stale data found\(rq) or more than epsilon away. Legacy: \fBGetNamedVector\fR.
+.TP
+\fBget_time_list\fR(lookfor='')\fR
+Sample times of a device in the cache (default the first device). Legacy: \fBGetTimeList\fR.
+.TP
+\fBget_device_list\fR()\fR
+Devices in the cache, first\-seen order. Legacy: \fBGetDeviceList\fR.
+.TP
+\fBfill_cache\fR(when)\fR
+Load the window containing \fIwhen\fR. Raises when empty unless \fBthrow_on_empty\fR is false. Legacy: \fBFillCache\fR.
+.TP
+\fBset_epsilon\fR(e)\fR
+Matching tolerance in seconds.
+.TP
+\fBset_valid_window\fR(w)\fR
+Staleness limit for get_named_vector. Legacy: \fBsetValidWindow\fR, \fBgetValidWindow\fR.
+.TP
+\fBget_cache_start_time\fR(), get_cache_end_time()\fR
+Cached window. Legacy: \fBGetCacheStartTime\fR, \fBGetCacheEndTime\fR.
+.SS BeamFolderScanner
+.TP
+\fBnext_data_row\fR()\fR
+(time, name, values) of the next row from \fIstart_time\fR onward in (clock, name) order, refilling the cache window by window; None after \fIend_time\fR (default: now). Rows on window boundaries are returned once. Legacy: \fBNextDataRow\fR. The scanner is also iterable.
+.SH DIFFERENCES FROM THE LEGACY C++ API
+Values are returned rather than written through varargs pointers. The legacy code matched all variables against one nearest timestamp slot; this port matches each variable independently, which is required because devices of one event differ by about 1 ms. The C++ library of this project provides the same class with the legacy signatures, see \fBifbeam_access\fR(3).
+.SH EXAMPLES
+Port of a typical legacy loop:
+.PP
+.RS 4
+.nf
+from fermi_ifbeam import BeamFolder
+bf = BeamFolder('NuMI_Muon', time_width=600)
+bf.set_epsilon(0.5)
+for t in spill_times:
+    (trtgtd, t_found), hp3 = bf.GetNamedData(t, 'E:TRTGTD@,E:HP121[3]')
+.fi
+.RE
+.PP
+Scan two minutes of a bundle:
+.PP
+.RS 4
+.nf
+for t, name, values in BeamFolderScanner('NuMI_Muon', t0, end_time=t0 + 120):
+    print(t, name, values[:3])
+.fi
+.RE
+.SH AUTHORS
+Andrew Norman, Fermilab.
+.SH SEE ALSO
+.BR fermi_ifbeam (3),
+.BR IFBeamClient (3),
+.BR IFBeamCatalog (3),
+.BR fermi_ifbeam.analysis (3),
+.BR ifbeam (1),
+.BR ifbeam_access (3)

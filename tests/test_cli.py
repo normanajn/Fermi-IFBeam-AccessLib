@@ -85,3 +85,11 @@ def test_diag_offline(patched, capsys):
 def test_parsers_build_for_every_entry_point():
     for only in (None, "var", "bundle", "event", "status", "catalog", "diag"):
         assert cli.build_parser(only).format_help()
+
+
+def test_relative_time_values_accepted(patched, capsys):
+    assert cli._join_time_values(["-t", "-1h", "--t0", "-2h", "--threshold", "-1"]) == \
+        ["-t=-1h", "--t0=-2h", "--threshold", "-1"]
+    rc = cli.run(["var", "E:TOR101", "-e", "e,a9", "--t0", "-2h", "--t1", "-1h", "-f", "csv",
+                  "--no-env-file"])
+    assert rc == 0

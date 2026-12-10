@@ -1,0 +1,238 @@
+.TH FERMI_IFBEAM 3 2026-12-10 "fermi-ifbeam-accesslib 0.1.0" "Fermi\-IFBeam\-AccessLib"
+.SH NAME
+fermi_ifbeam \- Python access library for the Fermilab IFBeam data server
+.SH SYNOPSIS
+.nf
+.B from fermi_ifbeam import IFBeamClient, IFBeamCatalog, BeamFolder, load_settings
+.fi
+.SH DESCRIPTION
+The package reads the IFBeam beam\-instrumentation database. The public
+data API (device, bundle and event queries, collector status, data quality)
+needs no authentication and is reached through \fBIFBeamClient\fR(3). The
+bundle catalogue lives in the SSO\-protected web application and is reached
+through \fBIFBeamCatalog\fR(3), which uses \fBrequests_fermi_sso\fR from
+Fermi\-SSO\-AccessLib. \fBBeamFolder\fR(3) ports the legacy ifbeam C++ API.
+Analysis helpers and the pandas adapter are in \fBfermi_ifbeam.analysis\fR(3).
+Python 3.9 or later; core dependencies are requests and PyYAML.
+.SH CLASSES AND FUNCTIONS
+.TP
+\fBload_settings\fR(overrides=None, config_file=None, env_file=None, use_env_file=True, environ=None)\fR
+Resolve a \fBSettings\fR object. Priority, highest first: \fIoverrides\fR (keys are Settings field names; None values are ignored; unknown keys raise KeyError), environment, .env file, YAML file(s), defaults. \fIenviron\fR replaces os.environ (for tests). \fBSettings.sources\fR maps each changed field to its origin.
+.TP
+\fBSettings\fR
+Dataclass with fields urls, status_urls, timeout, retries, retry_backoff, user_agent, variable_chunk_seconds, bundle_chunk_seconds, snapshot_lag_seconds, tz, naive_tz, use_native, cache_enabled, cache_url, cache_min_age_seconds, app_url, sso_cookie_file, sso_auth, sso_user, mcp_max_rows. \fBas_dict(with_sources=False)\fR returns them as a dict.
+.TP
+\fBMeasurement\fR(name, clock_ms, values, units='', event='')\fR
+Frozen dataclass for one reading. \fBvalues\fR is a tuple (one element for scalars); \fBclock_ms\fR is integer epoch milliseconds UTC. Properties \fBtime\fR (epoch seconds), \fBvalue\fR (first element, NaN if none), \fBis_vector\fR; methods \fBdatetime(tz)\fR and \fBto_dict(tz)\fR.
+.TP
+\fBLastEvent\fR(event, clock_ms, time_text)\fR
+Newest stored occurrence of an event; property \fBtime\fR.
+.TP
+\fBBundleInfo, BundleDefinition, BundleHistoryEntry\fR
+Catalogue records; see \fBIFBeamCatalog\fR(3).
+.TP
+\fBCollectorHeartbeat\fR(collector, host, last_seen, pid)\fR
+One collector heartbeat; \fBage(now)\fR, \fBto_dict(now, tz)\fR.
+.TP
+\fBparse_time\fR(value, now=None, naive_tz='America/Chicago')\fR
+Any accepted time to epoch seconds (see TIME SPECIFICATIONS). Raises ValueError for unrecognised strings.
+.TP
+\fBformat_time\fR(epoch, tz='UTC')\fR
+ISO\-8601 string with offset and millisecond precision.
+.SH EXCEPTIONS
+.TP
+\fBIFBeamError\fR
+Base class of every exception raised by the package.
+.TP
+\fBConnectionFailed\fR
+No configured host answered (after retries and failover).
+.TP
+\fBHTTPError\fR(status, url, body)\fR
+HTTP error status; attributes \fBstatus\fR, \fBurl\fR, \fBbody\fR.
+.TP
+\fBBadRequest\fR
+HTTP 400, e.g. \(lqEvent must be specified\(rq.
+.TP
+\fBNotFound\fR
+HTTP 400 \(lqBundle not found\(rq (subclass of BadRequest; the server does not use 404).
+.TP
+\fBServerError\fR
+HTTP 5xx. The server also answers 500 for unsupported format and time combinations; these are not retried.
+.TP
+\fBSSOError\fR
+Fermilab SSO login failed, or Fermi\-SSO\-AccessLib is not installed.
+.TP
+\fBBeamFolderError\fR
+fermi_ifbeam.beamfolder: variable not found, no data, or stale data.
+.SH TIME SPECIFICATIONS
+Times are resolved locally and sent to the server as epoch seconds with
+millisecond precision. Accepted forms:
+.TP
+epoch seconds
+\fB1796934686\fR, \fB1796934686.5\fR; values above 1e11 are taken as milliseconds.
+.TP
+ISO\-8601
+\fB2026\-12\-10T14:31:26\fR (no offset: \fB\-\-naive\-tz\fR, default America/Chicago),
+\fB2026\-12\-10 14:31:26\-06:00\fR, \fB2026\-12\-10T20:31:26Z\fR.
+.TP
+relative
+\fB\-30s\fR, \fB\-5m\fR, \fB\-2h\fR, \fB\-1d\fR, \fB\-1w\fR, \fB\-1h30m\fR, \fBnow\-10m\fR, \fB+5m\fR.
+.TP
+keywords
+\fBnow\fR, \fBtoday\fR and \fByesterday\fR (local midnight in the naive zone).
+.SH ENVIRONMENT
+Settings resolve in this order, highest first: command line, environment,
+\&.env file, YAML configuration file, built\-in defaults.
+.TP
+.B IFBEAM_URLS\fR, \fBIFBEAM_URL
+Comma\-separated data server URLs.
+.TP
+.B IFBEAM_STATUS_URLS
+URLs for the /memdb and /bmon status routes (default dbdata3vm, dbweb\-a; the ifb\-data alias does not serve them).
+.TP
+.B IFBEAM_TIMEOUT\fR, \fBIFBEAM_RETRIES\fR, \fBIFBEAM_RETRY_BACKOFF
+HTTP timeout, retries per host, initial retry back\-off in seconds (doubled each retry).
+.TP
+.B IFBEAM_USER_AGENT
+HTTP User\-Agent (default fermi\-ifbeam\-accesslib/\fIversion\fR).
+.TP
+.B IFBEAM_VAR_CHUNK\fR, \fBIFBEAM_BUNDLE_CHUNK
+Request length in seconds for device intervals (3600) and bundle intervals (300).
+.TP
+.B IFBEAM_SNAPSHOT_LAG
+Default age of bundle and event snapshots in seconds (120).
+.TP
+.B IFBEAM_TZ\fR, \fBIFBEAM_NAIVE_TZ
+Output zone (UTC) and zone of offset\-less input times (America/Chicago).
+.TP
+.B IFBEAM_USE_NATIVE
+0 disables the C++ parser.
+.TP
+.B IFBEAM_CACHE\fR, \fBIFBEAM_CACHE_URL\fR, \fBIFBEAM_CACHE_MIN_AGE
+Response cache switch, SQLAlchemy URL, minimum age in seconds of cacheable intervals.
+.TP
+.B IFBEAM_APP_URL\fR, \fBIFBEAM_SSO_AUTH\fR, \fBIFBEAM_SSO_COOKIE_FILE\fR, \fBIFBEAM_SSO_USER
+SSO catalogue settings. The Fermi\-SSO\-AccessLib names \fBFERMI_SSO_AUTH\fR,
+\fBFERMI_SSO_COOKIE_FILE\fR and \fBFERMI_USER\fR are honoured when the
+IFBEAM_ name is unset; \fBFERMI_PASSWORD\fR supplies the password for \fB\-\-sso\-auth password\fR.
+.TP
+.B IFBEAM_MCP_MAX_ROWS
+Row cap per MCP tool result (2000).
+.TP
+.B IFBEAM_CONFIG
+YAML configuration file.
+.SH FILES
+.TP
+.I ./config/ifbeam.yaml\fR, \fI~/.config/fermi_ifbeam/ifbeam.yaml
+YAML configuration; the first overrides the second. Sections and keys:
+\fBserver\fR (urls, status_urls, timeout, retries, retry_backoff, user_agent),
+\fBquery\fR (variable_chunk_seconds, bundle_chunk_seconds, snapshot_lag_seconds, use_native),
+\fBtime\fR (output_tz, naive_tz),
+\fBcache\fR (enabled, url, min_age_seconds),
+\fBsso\fR (app_url, auth, cookie_file, user),
+\fBmcp\fR (max_rows).
+.TP
+.I ./.env\fR, \fI~/.fermi_ifbeam.env
+KEY=VALUE files with the variables of ENVIRONMENT.
+.TP
+.I ~/.fermi_sso.cookies
+Fermilab SSO cookie jar (mode 600); treat it like a password.
+.TP
+.I ~/.cache/fermi_ifbeam/cache.sqlite
+Default response cache.
+.SH ENVIRONMENT
+Settings resolve in this order, highest first: command line, environment,
+\&.env file, YAML configuration file, built\-in defaults.
+.TP
+.B IFBEAM_URLS\fR, \fBIFBEAM_URL
+Comma\-separated data server URLs.
+.TP
+.B IFBEAM_STATUS_URLS
+URLs for the /memdb and /bmon status routes (default dbdata3vm, dbweb\-a; the ifb\-data alias does not serve them).
+.TP
+.B IFBEAM_TIMEOUT\fR, \fBIFBEAM_RETRIES\fR, \fBIFBEAM_RETRY_BACKOFF
+HTTP timeout, retries per host, initial retry back\-off in seconds (doubled each retry).
+.TP
+.B IFBEAM_USER_AGENT
+HTTP User\-Agent (default fermi\-ifbeam\-accesslib/\fIversion\fR).
+.TP
+.B IFBEAM_VAR_CHUNK\fR, \fBIFBEAM_BUNDLE_CHUNK
+Request length in seconds for device intervals (3600) and bundle intervals (300).
+.TP
+.B IFBEAM_SNAPSHOT_LAG
+Default age of bundle and event snapshots in seconds (120).
+.TP
+.B IFBEAM_TZ\fR, \fBIFBEAM_NAIVE_TZ
+Output zone (UTC) and zone of offset\-less input times (America/Chicago).
+.TP
+.B IFBEAM_USE_NATIVE
+0 disables the C++ parser.
+.TP
+.B IFBEAM_CACHE\fR, \fBIFBEAM_CACHE_URL\fR, \fBIFBEAM_CACHE_MIN_AGE
+Response cache switch, SQLAlchemy URL, minimum age in seconds of cacheable intervals.
+.TP
+.B IFBEAM_APP_URL\fR, \fBIFBEAM_SSO_AUTH\fR, \fBIFBEAM_SSO_COOKIE_FILE\fR, \fBIFBEAM_SSO_USER
+SSO catalogue settings. The Fermi\-SSO\-AccessLib names \fBFERMI_SSO_AUTH\fR,
+\fBFERMI_SSO_COOKIE_FILE\fR and \fBFERMI_USER\fR are honoured when the
+IFBEAM_ name is unset; \fBFERMI_PASSWORD\fR supplies the password for \fB\-\-sso\-auth password\fR.
+.TP
+.B IFBEAM_MCP_MAX_ROWS
+Row cap per MCP tool result (2000).
+.TP
+.B IFBEAM_CONFIG
+YAML configuration file.
+.SH FILES
+.TP
+.I ./config/ifbeam.yaml\fR, \fI~/.config/fermi_ifbeam/ifbeam.yaml
+YAML configuration; the first overrides the second. Sections and keys:
+\fBserver\fR (urls, status_urls, timeout, retries, retry_backoff, user_agent),
+\fBquery\fR (variable_chunk_seconds, bundle_chunk_seconds, snapshot_lag_seconds, use_native),
+\fBtime\fR (output_tz, naive_tz),
+\fBcache\fR (enabled, url, min_age_seconds),
+\fBsso\fR (app_url, auth, cookie_file, user),
+\fBmcp\fR (max_rows).
+.TP
+.I ./.env\fR, \fI~/.fermi_ifbeam.env
+KEY=VALUE files with the variables of ENVIRONMENT.
+.TP
+.I ~/.fermi_sso.cookies
+Fermilab SSO cookie jar (mode 600); treat it like a password.
+.TP
+.I ~/.cache/fermi_ifbeam/cache.sqlite
+Default response cache.
+.SH EXIT STATUS
+.TP
+.B 0
+Success.
+.TP
+.B 1
+No data matched, or (ifbeam\-status) the collectors are unhealthy.
+.TP
+.B 2
+Usage error, including an unparsable time.
+.TP
+.B 3
+SSO login failed or Fermi\-SSO\-AccessLib is not installed.
+.TP
+.B 4
+Server or connection error (HTTP 400 \(lqBundle not found\(rq, HTTP 5xx, no host reachable).
+.SH EXAMPLES
+Settings from a specific file with one override:
+.PP
+.RS 4
+.nf
+from fermi_ifbeam import load_settings, IFBeamClient
+s = load_settings({'timeout': 30}, config_file='config/ifbeam.yaml')
+print(s.as_dict(with_sources=True)['timeout'])
+c = IFBeamClient(s)
+.fi
+.RE
+.SH AUTHORS
+Andrew Norman, Fermilab.
+.SH SEE ALSO
+.BR IFBeamClient (3),
+.BR IFBeamCatalog (3),
+.BR BeamFolder (3),
+.BR fermi_ifbeam.analysis (3),
+.BR ifbeam (1),
+.BR ifbeam_access (3)

@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <style>
+    table.head, table.foot { width: 100%; }
+    td.head-rtitle, td.foot-os { text-align: right; }
+    td.head-vol { text-align: center; }
+    .Nd, .Bf, .Op { display: inline; }
+    .Pa, .Ad { font-style: italic; }
+    .Ms { font-weight: bold; }
+    .Bl-diag > dt { font-weight: bold; }
+    code.Nm, .Fl, .Cm, .Ic, code.In, .Fd, .Fn, .Cd { font-weight: bold;
+      font-family: inherit; }
+  </style>
+  <title>BEAMFOLDER(3)</title>
+</head>
+<body>
+<table class="head">
+  <tr>
+    <td class="head-ltitle">BEAMFOLDER(3)</td>
+    <td class="head-vol">Fermi-IFBeam-AccessLib</td>
+    <td class="head-rtitle">BEAMFOLDER(3)</td>
+  </tr>
+</table>
+<div class="manual-text">
+<section class="Sh">
+<h1 class="Sh" id="NAME"><a class="permalink" href="#NAME">NAME</a></h1>
+<p class="Pp">BeamFolder - Python port of the legacy ifbeam BeamFolder and
+    BeamFolderScanner</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="SYNOPSIS"><a class="permalink" href="#SYNOPSIS">SYNOPSIS</a></h1>
+<pre><b>from fermi_ifbeam import BeamFolder, BeamFolderScanner</b>
+<b>bf = BeamFolder(</b><i>bundle_name</i><b>, url='', time_width=1200.0, client=None)</b>
+<b>sc = BeamFolderScanner(</b><i>bundle</i><b>, </b><i>start_time</i><b>, end_time=None, url='', time_width=1200.0, client=None)</b></pre>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="DESCRIPTION"><a class="permalink" href="#DESCRIPTION">DESCRIPTION</a></h1>
+<p class="Pp">Follows the semantics of fnal-fife/ifbeam src/ifbeam.cc so that
+    analysis code can be ported by changing the import. The folder caches one
+    bundle interval of <i>time_width</i> seconds, aligned to 60 s (width
+    &#x2264; 600), 900 s (&#x2264; 2700) or 3600 s, fetched with
+    <b>IFBeamClient.get_bundle_series</b>. Requests at times inside the cached
+    window are answered locally.</p>
+<p class="Pp">Each device is matched to its own nearest sample: within one
+    bundle event the devices carry clocks about 1 ms apart. A match must lie
+    within <b>epsilon</b> (default 0.125 s) of the requested time. Errors raise
+    <b>BeamFolderError</b> (the legacy WebAPIException).</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="METHODS"><a class="permalink" href="#METHODS">METHODS</a></h1>
+<dl class="Bl-tag">
+  <dt id="get_named_data"><a class="permalink" href="#get_named_data"><b>get_named_data</b>(when,
+    variable_list)</a></dt>
+  <dd>Values for a comma-separated list such as
+      &#x201C;E:TRTGTD@,E:HP121[3]&#x201D;. <b>[n]</b> selects element n of an
+      array device; a <b>@</b> returns a (value, time) tuple instead of the
+      value. Legacy: <b>GetNamedData</b> (returns a list instead of filling
+      pointer arguments).</dd>
+  <dt id="get_named_vector"><a class="permalink" href="#get_named_vector"><b>get_named_vector</b>(when,
+    variable_name)</a></dt>
+  <dd>(values, actual_time) for an array device such as
+      &#x201C;E:HP121[]&#x201D;; raises if the nearest sample is more than
+      <b>valid_window</b> (120 s) away (&#x201C;only stale data found&#x201D;)
+      or more than epsilon away. Legacy: <b>GetNamedVector</b>.</dd>
+  <dt id="get_time_list"><a class="permalink" href="#get_time_list"><b>get_time_list</b>(lookfor='')</a></dt>
+  <dd>Sample times of a device in the cache (default the first device). Legacy:
+      <b>GetTimeList</b>.</dd>
+  <dt id="get_device_list"><a class="permalink" href="#get_device_list"><b>get_device_list</b>()</a></dt>
+  <dd>Devices in the cache, first-seen order. Legacy: <b>GetDeviceList</b>.</dd>
+  <dt id="fill_cache"><a class="permalink" href="#fill_cache"><b>fill_cache</b>(when)</a></dt>
+  <dd>Load the window containing <i>when</i>. Raises when empty unless
+      <b>throw_on_empty</b> is false. Legacy: <b>FillCache</b>.</dd>
+  <dt id="set_epsilon"><a class="permalink" href="#set_epsilon"><b>set_epsilon</b>(e)</a></dt>
+  <dd>Matching tolerance in seconds.</dd>
+  <dt id="set_valid_window"><a class="permalink" href="#set_valid_window"><b>set_valid_window</b>(w)</a></dt>
+  <dd>Staleness limit for get_named_vector. Legacy: <b>setValidWindow</b>,
+      <b>getValidWindow</b>.</dd>
+  <dt id="get_cache_start_time"><a class="permalink" href="#get_cache_start_time"><b>get_cache_start_time</b>(),
+    get_cache_end_time()</a></dt>
+  <dd>Cached window. Legacy: <b>GetCacheStartTime</b>,
+    <b>GetCacheEndTime</b>.</dd>
+</dl>
+<section class="Ss">
+<h2 class="Ss" id="BeamFolderScanner"><a class="permalink" href="#BeamFolderScanner">BeamFolderScanner</a></h2>
+<dl class="Bl-tag">
+  <dt id="next_data_row"><a class="permalink" href="#next_data_row"><b>next_data_row</b>()</a></dt>
+  <dd>(time, name, values) of the next row from <i>start_time</i> onward in
+      (clock, name) order, refilling the cache window by window; None after
+      <i>end_time</i> (default: now). Rows on window boundaries are returned
+      once. Legacy: <b>NextDataRow</b>. The scanner is also iterable.</dd>
+</dl>
+</section>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="DIFFERENCES_FROM_THE_LEGACY_C++_API"><a class="permalink" href="#DIFFERENCES_FROM_THE_LEGACY_C++_API">DIFFERENCES
+  FROM THE LEGACY C++ API</a></h1>
+<p class="Pp">Values are returned rather than written through varargs pointers.
+    The legacy code matched all variables against one nearest timestamp slot;
+    this port matches each variable independently, which is required because
+    devices of one event differ by about 1 ms. The C++ library of this project
+    provides the same class with the legacy signatures, see
+    <b>ifbeam_access</b>(3).</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="EXAMPLES"><a class="permalink" href="#EXAMPLES">EXAMPLES</a></h1>
+<p class="Pp">Port of a typical legacy loop:</p>
+<p class="Pp"></p>
+<div class="Bd-indent">
+<pre>from fermi_ifbeam import BeamFolder
+bf = BeamFolder('NuMI_Muon', time_width=600)
+bf.set_epsilon(0.5)
+for t in spill_times:
+<br/>
+    (trtgtd, t_found), hp3 = bf.GetNamedData(t, 'E:TRTGTD@,E:HP121[3]')</pre>
+</div>
+<p class="Pp">Scan two minutes of a bundle:</p>
+<p class="Pp"></p>
+<div class="Bd-indent">
+<pre>for t, name, values in BeamFolderScanner('NuMI_Muon', t0, end_time=t0 + 120):
+<br/>
+    print(t, name, values[:3])</pre>
+</div>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="AUTHORS"><a class="permalink" href="#AUTHORS">AUTHORS</a></h1>
+<p class="Pp">Andrew Norman, Fermilab.</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="SEE_ALSO"><a class="permalink" href="#SEE_ALSO">SEE
+  ALSO</a></h1>
+<p class="Pp"><b>fermi_ifbeam</b>(3), <b>IFBeamClient</b>(3),
+    <b>IFBeamCatalog</b>(3), <b>fermi_ifbeam.analysis</b>(3), <b>ifbeam</b>(1),
+    <b>ifbeam_access</b>(3)</p>
+</section>
+</div>
+<table class="foot">
+  <tr>
+    <td class="foot-date">2026-12-10</td>
+    <td class="foot-os">fermi-ifbeam-accesslib 0.1.0</td>
+  </tr>
+</table>
+</body>
+</html>

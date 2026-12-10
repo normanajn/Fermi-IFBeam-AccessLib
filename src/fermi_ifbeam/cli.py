@@ -477,7 +477,7 @@ def _add_catalog(sub):
     p.add_argument("what", choices=("bundles", "show", "history", "events", "whoami"))
     p.add_argument("name", nargs="?", help="bundle name for show/history")
     p.add_argument("--pattern", help="bundles: regex on the name")
-    p.add_argument("--group", help="bundles: group (NuMI, BNB, DUNE, ...)")
+    p.add_argument("--group", help="bundles: group (NuMI, uBooNe or BNB, DUNE, NOvA, SBND, MCenter, Gm2, root, ...)")
     p.add_argument("--event", help="bundles: event")
     _common(p)
     _sso_opts(p)
@@ -529,8 +529,29 @@ def build_parser(only: Optional[str] = None) -> argparse.ArgumentParser:
     return parser
 
 
+_TIME_OPTS = {"-t", "--time", "--t0", "--from", "--t1", "--to", "--last"}
+
+
+def _join_time_values(argv: Sequence[str]) -> List[str]:
+    """argparse treats '-1h' as an option; attach such values to their
+    time option ('--t0 -1h' -> '--t0=-1h')."""
+    out: List[str] = []
+    i = 0
+    while i < len(argv):
+        a = argv[i]
+        if a in _TIME_OPTS and i + 1 < len(argv) and argv[i + 1].startswith("-") \
+                and len(argv[i + 1]) > 1 and (argv[i + 1][1].isdigit() or argv[i + 1][1] == "."):
+            out.append(f"{a}={argv[i + 1]}")
+            i += 2
+            continue
+        out.append(a)
+        i += 1
+    return out
+
+
 def run(argv: Optional[Sequence[str]] = None, only: Optional[str] = None) -> int:
     parser = build_parser(only)
+    argv = _join_time_values(list(sys.argv[1:] if argv is None else argv))
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.DEBUG if getattr(args, "debug", False) else logging.WARNING,
                         format="%(levelname)s %(name)s: %(message)s")

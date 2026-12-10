@@ -1,0 +1,207 @@
+.TH IFBEAM-MCP 1 2026-12-10 "fermi-ifbeam-accesslib 0.1.0" "Fermi\-IFBeam\-AccessLib"
+.SH NAME
+ifbeam\-mcp \- read-only Model Context Protocol server for the IFBeam data server
+.SH SYNOPSIS
+.B ifbeam\-mcp
+[\fB\-\-transport\fR \fBstdio\fR|\fBstreamable\-http\fR|\fBsse\fR] [\fB\-\-host\fR \fIHOST\fR] [\fB\-\-port\fR \fIPORT\fR] [\fIoptions\fR]
+.SH DESCRIPTION
+Serves the IFBeam client as MCP tools for Claude Code and other MCP
+clients. With the default \fBstdio\fR transport the client starts the server
+as a subprocess (see \fI.mcp.json\fR in the project); with
+\fBstreamable\-http\fR it listens on \fIHOST\fR:\fIPORT\fR (see
+\fBstart\-ifbeam\-mcp\fR(1)). Requires Python 3.10 or later and the \fBmcp\fR package
+(\fBpip install 'fermi\-ifbeam\-accesslib[mcp]'\fR). The server's instructions
+explain devices, events, bundles, time syntax and sizing to the model.
+.SH OPTIONS
+.TP
+\fB\-\-transport\fR \fIT\fR
+\fBstdio\fR (default), \fBstreamable\-http\fR or \fBsse\fR (\fB$IFBEAM_MCP_TRANSPORT\fR).
+.TP
+\fB\-\-host\fR \fIHOST\fR
+Listen address for HTTP transports (\fB$IFBEAM_MCP_HOST\fR; 127.0.0.1). The server has no authentication of its own: do not listen on a public interface.
+.TP
+\fB\-\-port\fR \fIPORT\fR
+Listen port (\fB$IFBEAM_MCP_PORT\fR; 8765).
+.TP
+\fB\-\-config\fR \fIFILE\fR
+YAML configuration (\fB$IFBEAM_CONFIG\fR).
+.TP
+\fB\-\-env\-file\fR \fIFILE\fR
+\&.env file.
+.TP
+\fB\-\-url\fR \fIURL\fR
+Data server URL; repeatable.
+.TP
+\fB\-\-max\-rows\fR \fIN\fR
+Row cap per result (\fB$IFBEAM_MCP_MAX_ROWS\fR; 2000).
+.TP
+\fB\-\-tz\fR \fIZONE\fR
+Zone of returned times (\fB$IFBEAM_TZ\fR; UTC).
+.TP
+\fB\-\-cache\fR
+Enable the response cache.
+.TP
+\fB\-\-pid\-file\fR \fIFILE\fR
+Write the process id to \fIFILE\fR and remove it on exit (\fB$IFBEAM_MCP_PID_FILE\fR).
+.TP
+\fB\-V\fR, \fB\-\-version\fR
+Print the version.
+.SH TOOLS
+All tools are annotated read\-only; none can change collector, bundle or alert state.
+.TP
+\fBifbeam_get_variable\fR(variable, event, time)
+Value nearest a time (latest by default); found=false with a hint when absent.
+.TP
+\fBifbeam_get_series\fR(variable, event, t0, t1, bin_seconds, max_points, output_file)
+Time series with summary statistics; thinned to max_points.
+.TP
+\fBifbeam_series_stats\fR(variable, event, t0, t1, threshold, element)
+count, mean, std, min, max, sum; with threshold fraction_above and sum_above.
+.TP
+\fBifbeam_get_bundle\fR(bundle, time, devices)
+Bundle snapshot (default two minutes ago).
+.TP
+\fBifbeam_get_bundle_series\fR(bundle, t0, t1, devices, max_rows, output_file)
+Bundle readings with per\-device statistics; spans over 6 h need output_file.
+.TP
+\fBifbeam_event_snapshot\fR(event, time, devices, max_rows)
+Every device of one event occurrence.
+.TP
+\fBifbeam_list_event_devices\fR(event, pattern)
+Device names, units and array lengths.
+.TP
+\fBifbeam_last_event_time\fR(event)
+Newest stored occurrence and its age.
+.TP
+\fBifbeam_collector_status\fR(detail, stale_after)
+detail: summary, heartbeats, processes, files, events, replication.
+.TP
+\fBifbeam_data_quality\fR(window, event)
+Data loss, data\-logger cross\-check, out\-of\-time data.
+.TP
+\fBifbeam_spill_time\fR(time, spill_type, beamline)
+Nearest spill from the beam\-monitor service.
+.TP
+\fBifbeam_list_bundles\fR(pattern, group, event)
+Bundle catalogue (SSO).
+.TP
+\fBifbeam_get_bundle_definition\fR(name)
+Devices and settings of one bundle (SSO).
+.TP
+\fBifbeam_bundle_history\fR(name)
+Change history of one bundle (SSO).
+.TP
+\fBifbeam_list_events\fR()
+Events with descriptions; live list with SSO, static table otherwise.
+.TP
+\fBifbeam_parse_time\fR(time_text)
+How a time string is interpreted.
+.TP
+\fBifbeam_current_context\fR()
+Version, resolved settings, host reachability.
+.SH RESULT SIZE
+A 1 Hz device yields about 3600 rows per hour and NuMI_Physics_A9 about 1 MB
+per 2 minutes. Row results are capped at \fBmcp_max_rows\fR (2000,
+\fB\-\-max\-rows\fR) by keeping every k\-th row; the result then carries
+\fBtotal_rows\fR and a \fBnote\fR. Pass \fBoutput_file\fR (a path ending in
+\&.csv, .json or .jsonl) to write every row to the local disk and receive only a
+summary. For long spans of a single device use \fBbin_seconds\fR.
+.SH ENVIRONMENT
+Settings resolve in this order, highest first: command line, environment,
+\&.env file, YAML configuration file, built\-in defaults.
+.TP
+.B IFBEAM_URLS\fR, \fBIFBEAM_URL
+Comma\-separated data server URLs.
+.TP
+.B IFBEAM_STATUS_URLS
+URLs for the /memdb and /bmon status routes (default dbdata3vm, dbweb\-a; the ifb\-data alias does not serve them).
+.TP
+.B IFBEAM_TIMEOUT\fR, \fBIFBEAM_RETRIES\fR, \fBIFBEAM_RETRY_BACKOFF
+HTTP timeout, retries per host, initial retry back\-off in seconds (doubled each retry).
+.TP
+.B IFBEAM_USER_AGENT
+HTTP User\-Agent (default fermi\-ifbeam\-accesslib/\fIversion\fR).
+.TP
+.B IFBEAM_VAR_CHUNK\fR, \fBIFBEAM_BUNDLE_CHUNK
+Request length in seconds for device intervals (3600) and bundle intervals (300).
+.TP
+.B IFBEAM_SNAPSHOT_LAG
+Default age of bundle and event snapshots in seconds (120).
+.TP
+.B IFBEAM_TZ\fR, \fBIFBEAM_NAIVE_TZ
+Output zone (UTC) and zone of offset\-less input times (America/Chicago).
+.TP
+.B IFBEAM_USE_NATIVE
+0 disables the C++ parser.
+.TP
+.B IFBEAM_CACHE\fR, \fBIFBEAM_CACHE_URL\fR, \fBIFBEAM_CACHE_MIN_AGE
+Response cache switch, SQLAlchemy URL, minimum age in seconds of cacheable intervals.
+.TP
+.B IFBEAM_APP_URL\fR, \fBIFBEAM_SSO_AUTH\fR, \fBIFBEAM_SSO_COOKIE_FILE\fR, \fBIFBEAM_SSO_USER
+SSO catalogue settings. The Fermi\-SSO\-AccessLib names \fBFERMI_SSO_AUTH\fR,
+\fBFERMI_SSO_COOKIE_FILE\fR and \fBFERMI_USER\fR are honoured when the
+IFBEAM_ name is unset; \fBFERMI_PASSWORD\fR supplies the password for \fB\-\-sso\-auth password\fR.
+.TP
+.B IFBEAM_MCP_MAX_ROWS
+Row cap per MCP tool result (2000).
+.TP
+.B IFBEAM_CONFIG
+YAML configuration file.
+.SH FILES
+.TP
+.I ./config/ifbeam.yaml\fR, \fI~/.config/fermi_ifbeam/ifbeam.yaml
+YAML configuration; the first overrides the second. Sections and keys:
+\fBserver\fR (urls, status_urls, timeout, retries, retry_backoff, user_agent),
+\fBquery\fR (variable_chunk_seconds, bundle_chunk_seconds, snapshot_lag_seconds, use_native),
+\fBtime\fR (output_tz, naive_tz),
+\fBcache\fR (enabled, url, min_age_seconds),
+\fBsso\fR (app_url, auth, cookie_file, user),
+\fBmcp\fR (max_rows).
+.TP
+.I ./.env\fR, \fI~/.fermi_ifbeam.env
+KEY=VALUE files with the variables of ENVIRONMENT.
+.TP
+.I ~/.fermi_sso.cookies
+Fermilab SSO cookie jar (mode 600); treat it like a password.
+.TP
+.I ~/.cache/fermi_ifbeam/cache.sqlite
+Default response cache.
+.SH EXAMPLES
+Register with Claude Code for this project (stdio):
+.PP
+.RS 4
+.nf
+claude mcp add ifbeam \-\-scope project \-\- ./venv/bin/ifbeam\-mcp
+.fi
+.RE
+.PP
+Run as a local HTTP service:
+.PP
+.RS 4
+.nf
+ifbeam\-mcp \-\-transport streamable\-http \-\-host 127.0.0.1 \-\-port 8765
+.fi
+.RE
+.PP
+Use a smaller row cap and Chicago times:
+.PP
+.RS 4
+.nf
+ifbeam\-mcp \-\-max\-rows 500 \-\-tz America/Chicago
+.fi
+.RE
+.SH AUTHORS
+Andrew Norman, Fermilab.
+.SH SEE ALSO
+.BR ifbeam (1),
+.BR ifbeam-var (1),
+.BR ifbeam-bundle (1),
+.BR ifbeam-event (1),
+.BR ifbeam-status (1),
+.BR ifbeam-catalog (1),
+.BR ifbeam-diag (1),
+.BR fermi_ifbeam (3),
+.BR IFBeamClient (3),
+.BR fermi-sso-probe (1),
+.BR start-ifbeam-mcp (1),
+.BR stop-ifbeam-mcp (1)

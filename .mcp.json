@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "ifbeam": {
+      "type": "stdio",
+      "command": "${CLAUDE_PROJECT_DIR:-.}/venv/bin/ifbeam-mcp",
+      "args": [],
+      "env": {
+        "IFBEAM_CONFIG": "${CLAUDE_PROJECT_DIR:-.}/config/ifbeam.yaml"
+      }
+    }
+  }
+}

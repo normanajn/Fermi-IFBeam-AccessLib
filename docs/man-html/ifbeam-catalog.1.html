@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <style>
+    table.head, table.foot { width: 100%; }
+    td.head-rtitle, td.foot-os { text-align: right; }
+    td.head-vol { text-align: center; }
+    .Nd, .Bf, .Op { display: inline; }
+    .Pa, .Ad { font-style: italic; }
+    .Ms { font-weight: bold; }
+    .Bl-diag > dt { font-weight: bold; }
+    code.Nm, .Fl, .Cm, .Ic, code.In, .Fd, .Fn, .Cd { font-weight: bold;
+      font-family: inherit; }
+  </style>
+  <title>IFBEAM-CATALOG(1)</title>
+</head>
+<body>
+<table class="head">
+  <tr>
+    <td class="head-ltitle">IFBEAM-CATALOG(1)</td>
+    <td class="head-vol">Fermi-IFBeam-AccessLib</td>
+    <td class="head-rtitle">IFBEAM-CATALOG(1)</td>
+  </tr>
+</table>
+<div class="manual-text">
+<section class="Sh">
+<h1 class="Sh" id="NAME"><a class="permalink" href="#NAME">NAME</a></h1>
+<p class="Pp">ifbeam-catalog - IFBeam bundle catalogue from the SSO-protected
+    web application</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="SYNOPSIS"><a class="permalink" href="#SYNOPSIS">SYNOPSIS</a></h1>
+<p class="Pp"><b>ifbeam-catalog</b> [<i>options</i>]
+    <b>bundles</b>|<b>show</b>|<b>history</b>|<b>events</b>|<b>whoami</b>
+    [<i>NAME</i>]
+  <br/>
+  <b>ifbeam catalog</b> [<i>options</i>] <i>COMMAND</i> [<i>NAME</i>]</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="DESCRIPTION"><a class="permalink" href="#DESCRIPTION">DESCRIPTION</a></h1>
+<p class="Pp">Reads the bundle catalogue, which exists only in the IFBeam web
+    application behind Fermilab SSO. The login is made by
+    <b>requests_fermi_sso</b> from Fermi-SSO-AccessLib; by default the saved
+    cookie jar <i>~/.fermi_sso.cookies</i> is used. Create or refresh it with
+    <b>fermi-sso-probe</b>(1), or export a browser cookies.txt after an MFA
+    login. Only read-only pages are fetched with GET; the bundle editor form is
+    parsed but never submitted.</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="COMMANDS"><a class="permalink" href="#COMMANDS">COMMANDS</a></h1>
+<dl class="Bl-tag">
+  <dt id="bundles"><a class="permalink" href="#bundles"><b>bundles</b></a></dt>
+  <dd>All bundles: name, event, device count, group, collectable, storage, last
+      modifier and date (JSON adds UDP and hosts). Filter with <b>--pattern</b>,
+      <b>--group</b>, <b>--event</b>.</dd>
+  <dt id="show"><a class="permalink" href="#show"><b>show</b>
+    <i>NAME</i></a></dt>
+  <dd>Devices and event of one bundle; JSON adds collectable, storage, UDP and
+      hosts.</dd>
+  <dt id="history"><a class="permalink" href="#history"><b>history</b>
+    <i>NAME</i></a></dt>
+  <dd>Change history of one bundle.</dd>
+  <dt id="events"><a class="permalink" href="#events"><b>events</b></a></dt>
+  <dd>Events known to the Data Browser.</dd>
+  <dt id="whoami"><a class="permalink" href="#whoami"><b>whoami</b></a></dt>
+  <dd>Account the web application reports as logged in; a quick SSO check.</dd>
+</dl>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="OPTIONS"><a class="permalink" href="#OPTIONS">OPTIONS</a></h1>
+<dl class="Bl-tag">
+  <dt id="pattern"><a class="permalink" href="#pattern"><b>--pattern</b>
+    <i>REGEX</i></a></dt>
+  <dd>bundles: case-insensitive regular expression on the name.</dd>
+  <dt id="group"><a class="permalink" href="#group"><b>--group</b>
+    <i>GROUP</i></a></dt>
+  <dd>bundles: NuMI, uBooNe (the BNB bundles; <b>BNB</b> is accepted), DUNE,
+      NOvA, SBND, MCenter, Gm2, Emphatic, NobleDetector, root (collector
+      configurations). Case-insensitive.</dd>
+  <dt id="event"><a class="permalink" href="#event"><b>--event</b>
+    <i>EVENT</i></a></dt>
+  <dd>bundles: only bundles on this event.</dd>
+</dl>
+<section class="Ss">
+<h2 class="Ss" id="Connection_and_configuration"><a class="permalink" href="#Connection_and_configuration">Connection
+  and configuration</a></h2>
+<dl class="Bl-tag">
+  <dt id="url"><a class="permalink" href="#url"><b>--url</b> <i>URL</i></a></dt>
+  <dd>Data server base URL; repeat for an ordered failover list
+      (<b>$IFBEAM_URLS</b>). Default: https://ifb-data.fnal.gov:8104/ifbeam,
+      https://dbdata3vm.fnal.gov:9443/ifbeam,
+      https://dbweb-a.fnal.gov:8443/ifbeam.</dd>
+  <dt id="timeout"><a class="permalink" href="#timeout"><b>--timeout</b>
+    <i>SECONDS</i></a></dt>
+  <dd>HTTP timeout per request (<b>$IFBEAM_TIMEOUT</b>; 120).</dd>
+  <dt id="retries"><a class="permalink" href="#retries"><b>--retries</b>
+    <i>N</i></a></dt>
+  <dd>Retries per host on connection errors and HTTP 503/504
+      (<b>$IFBEAM_RETRIES</b>; 2). HTTP 502 fails over to the next host at
+    once.</dd>
+  <dt id="config"><a class="permalink" href="#config"><b>--config</b>
+    <i>FILE</i></a></dt>
+  <dd>YAML configuration file (<b>$IFBEAM_CONFIG</b>). Default:
+      ./config/ifbeam.yaml, then ~/.config/fermi_ifbeam/ifbeam.yaml.</dd>
+  <dt id="env"><a class="permalink" href="#env"><b>--env-file</b>
+    <i>FILE</i></a></dt>
+  <dd>.env file to read (default ./.env, then ~/.fermi_ifbeam.env).</dd>
+  <dt id="no"><a class="permalink" href="#no"><b>--no-env-file</b></a></dt>
+  <dd>Ignore .env files.</dd>
+  <dt id="cache"><a class="permalink" href="#cache"><b>--cache</b>,
+    <b>--no-cache</b></a></dt>
+  <dd>Enable or disable the local response cache (<b>$IFBEAM_CACHE</b>). Only
+      intervals that ended at least <b>cache_min_age_seconds</b> (600) ago are
+      cached.</dd>
+  <dt id="cache~2"><a class="permalink" href="#cache~2"><b>--cache-url</b>
+    <i>URL</i></a></dt>
+  <dd>SQLAlchemy URL of the cache (<b>$IFBEAM_CACHE_URL</b>;
+      sqlite:///~/.cache/fermi_ifbeam/cache.sqlite). A postgresql+psycopg2://
+      URL uses Postgres.</dd>
+  <dt id="no~2"><a class="permalink" href="#no~2"><b>--no-native</b></a></dt>
+  <dd>Do not use the optional C++ CSV parser (<b>fermi_ifbeam._native</b>).</dd>
+  <dt id="d"><a class="permalink" href="#d"><b>-d</b>, <b>--debug</b></a></dt>
+  <dd>Log HTTP requests and library debug messages to standard error.</dd>
+  <dt id="V"><a class="permalink" href="#V"><b>-V</b>, <b>--version</b></a></dt>
+  <dd>Print the version and exit.</dd>
+  <dt id="h"><a class="permalink" href="#h"><b>-h</b>, <b>--help</b></a></dt>
+  <dd>Print a usage summary and exit.</dd>
+</dl>
+</section>
+<section class="Ss">
+<h2 class="Ss" id="Output"><a class="permalink" href="#Output">Output</a></h2>
+<dl class="Bl-tag">
+  <dt id="f"><a class="permalink" href="#f"><b>-f</b>, <b>--format</b>
+    <b>table</b>|<b>csv</b>|<b>json</b>|<b>jsonl</b></a></dt>
+  <dd>Output format. Default: <b>table</b> when standard output is a terminal,
+      <b>csv</b> otherwise. CSV rows are
+      <i>event,name,time,clock_ms,units,value...</i> with one column per array
+      element.</dd>
+  <dt id="o"><a class="permalink" href="#o"><b>-o</b>, <b>--output</b>
+    <i>FILE</i></a></dt>
+  <dd>Write to <i>FILE</i> instead of standard output.</dd>
+  <dt id="tz"><a class="permalink" href="#tz"><b>--tz</b> <i>ZONE</i></a></dt>
+  <dd>Zone for printed times: <b>UTC</b>, <b>local</b>, or an IANA name such as
+      <b>America/Chicago</b> (<b>$IFBEAM_TZ</b>; UTC).</dd>
+  <dt id="naive"><a class="permalink" href="#naive"><b>--naive-tz</b>
+    <i>ZONE</i></a></dt>
+  <dd>Zone assumed for input times without an offset (<b>$IFBEAM_NAIVE_TZ</b>;
+      America/Chicago, the convention of the server and its web pages).</dd>
+  <dt id="max"><a class="permalink" href="#max"><b>--max-rows</b>
+    <i>N</i></a></dt>
+  <dd>Print at most <i>N</i> rows, thinned evenly (every k-th row, last row
+      kept).</dd>
+  <dt id="elements"><a class="permalink" href="#elements"><b>--elements</b>
+    <i>N</i></a></dt>
+  <dd>Table format: show at most <i>N</i> array elements per row (default
+    8).</dd>
+</dl>
+</section>
+<section class="Ss">
+<h2 class="Ss" id="SSO_(catalogue)"><a class="permalink" href="#SSO_(catalogue)">SSO
+  (catalogue)</a></h2>
+<dl class="Bl-tag">
+  <dt id="app"><a class="permalink" href="#app"><b>--app-url</b>
+    <i>URL</i></a></dt>
+  <dd>Web application URL (<b>$IFBEAM_APP_URL</b>;
+      https://dbweb-a.fnal.gov:8443/ifbeam/app).</dd>
+  <dt id="sso"><a class="permalink" href="#sso"><b>--sso-auth</b>
+    <b>cookie</b>|<b>password</b>|<b>kerberos</b>|<b>yubikey</b></a></dt>
+  <dd>Fermilab SSO method (<b>$IFBEAM_SSO_AUTH</b>, then <b>$FERMI_SSO_AUTH</b>;
+      cookie). <b>cookie</b> reuses a saved jar and is the only method for MFA
+      accounts; <b>password</b> reads <b>$FERMI_PASSWORD</b>; <b>kerberos</b>
+      needs a FERMI.WIN.FNAL.GOV ticket; <b>yubikey</b> uses the PIV
+      certificate.</dd>
+  <dt id="c"><a class="permalink" href="#c"><b>-c</b>, <b>--cookie-file</b>
+    <i>FILE</i></a></dt>
+  <dd>SSO cookie jar (<b>$IFBEAM_SSO_COOKIE_FILE</b>, then
+      <b>$FERMI_SSO_COOKIE_FILE</b>; ~/.fermi_sso.cookies).</dd>
+  <dt id="u"><a class="permalink" href="#u"><b>-u</b>, <b>--sso-user</b>
+    <i>USER</i></a></dt>
+  <dd>Account for <b>--sso-auth password</b> (<b>$IFBEAM_SSO_USER</b>, then
+      <b>$FERMI_USER</b>).</dd>
+</dl>
+</section>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="ENVIRONMENT"><a class="permalink" href="#ENVIRONMENT">ENVIRONMENT</a></h1>
+<p class="Pp">Settings resolve in this order, highest first: command line,
+    environment, .env file, YAML configuration file, built-in defaults.</p>
+<dl class="Bl-tag">
+  <dt id="IFBEAM_URLS"><a class="permalink" href="#IFBEAM_URLS"><b>IFBEAM_URLS,
+    <b>IFBEAM_URL</b></b></a></dt>
+  <dd>Comma-separated data server URLs.</dd>
+  <dt id="IFBEAM_STATUS_URLS"><a class="permalink" href="#IFBEAM_STATUS_URLS"><b>IFBEAM_STATUS_URLS</b></a></dt>
+  <dd>URLs for the /memdb and /bmon status routes (default dbdata3vm, dbweb-a;
+      the ifb-data alias does not serve them).</dd>
+  <dt id="IFBEAM_TIMEOUT"><a class="permalink" href="#IFBEAM_TIMEOUT"><b>IFBEAM_TIMEOUT,
+    <b>IFBEAM_RETRIES</b>, <b>IFBEAM_RETRY_BACKOFF</b></b></a></dt>
+  <dd>HTTP timeout, retries per host, initial retry back-off in seconds (doubled
+      each retry).</dd>
+  <dt id="IFBEAM_USER_AGENT"><a class="permalink" href="#IFBEAM_USER_AGENT"><b>IFBEAM_USER_AGENT</b></a></dt>
+  <dd>HTTP User-Agent (default fermi-ifbeam-accesslib/<i>version</i>).</dd>
+  <dt id="IFBEAM_VAR_CHUNK"><a class="permalink" href="#IFBEAM_VAR_CHUNK"><b>IFBEAM_VAR_CHUNK,
+    <b>IFBEAM_BUNDLE_CHUNK</b></b></a></dt>
+  <dd>Request length in seconds for device intervals (3600) and bundle intervals
+      (300).</dd>
+  <dt id="IFBEAM_SNAPSHOT_LAG"><a class="permalink" href="#IFBEAM_SNAPSHOT_LAG"><b>IFBEAM_SNAPSHOT_LAG</b></a></dt>
+  <dd>Default age of bundle and event snapshots in seconds (120).</dd>
+  <dt id="IFBEAM_TZ"><a class="permalink" href="#IFBEAM_TZ"><b>IFBEAM_TZ,
+    <b>IFBEAM_NAIVE_TZ</b></b></a></dt>
+  <dd>Output zone (UTC) and zone of offset-less input times
+    (America/Chicago).</dd>
+  <dt id="IFBEAM_USE_NATIVE"><a class="permalink" href="#IFBEAM_USE_NATIVE"><b>IFBEAM_USE_NATIVE</b></a></dt>
+  <dd>0 disables the C++ parser.</dd>
+  <dt id="IFBEAM_CACHE"><a class="permalink" href="#IFBEAM_CACHE"><b>IFBEAM_CACHE,
+    <b>IFBEAM_CACHE_URL</b>, <b>IFBEAM_CACHE_MIN_AGE</b></b></a></dt>
+  <dd>Response cache switch, SQLAlchemy URL, minimum age in seconds of cacheable
+      intervals.</dd>
+  <dt id="IFBEAM_APP_URL"><a class="permalink" href="#IFBEAM_APP_URL"><b>IFBEAM_APP_URL,
+    <b>IFBEAM_SSO_AUTH</b>, <b>IFBEAM_SSO_COOKIE_FILE</b>,
+    <b>IFBEAM_SSO_USER</b></b></a></dt>
+  <dd>SSO catalogue settings. The Fermi-SSO-AccessLib names
+      <b>FERMI_SSO_AUTH</b>, <b>FERMI_SSO_COOKIE_FILE</b> and <b>FERMI_USER</b>
+      are honoured when the IFBEAM_ name is unset; <b>FERMI_PASSWORD</b>
+      supplies the password for <b>--sso-auth password</b>.</dd>
+  <dt id="IFBEAM_MCP_MAX_ROWS"><a class="permalink" href="#IFBEAM_MCP_MAX_ROWS"><b>IFBEAM_MCP_MAX_ROWS</b></a></dt>
+  <dd>Row cap per MCP tool result (2000).</dd>
+  <dt id="IFBEAM_CONFIG"><a class="permalink" href="#IFBEAM_CONFIG"><b>IFBEAM_CONFIG</b></a></dt>
+  <dd>YAML configuration file.</dd>
+</dl>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="FILES"><a class="permalink" href="#FILES">FILES</a></h1>
+<dl class="Bl-tag">
+  <dt><i>./config/ifbeam.yaml,
+    <i>~/.config/fermi_ifbeam/ifbeam.yaml</i></i></dt>
+  <dd>YAML configuration; the first overrides the second. Sections and keys:
+      <b>server</b> (urls, status_urls, timeout, retries, retry_backoff,
+      user_agent), <b>query</b> (variable_chunk_seconds, bundle_chunk_seconds,
+      snapshot_lag_seconds, use_native), <b>time</b> (output_tz, naive_tz),
+      <b>cache</b> (enabled, url, min_age_seconds), <b>sso</b> (app_url, auth,
+      cookie_file, user), <b>mcp</b> (max_rows).</dd>
+  <dt><i>./.env, <i>~/.fermi_ifbeam.env</i></i></dt>
+  <dd>KEY=VALUE files with the variables of ENVIRONMENT.</dd>
+  <dt><i>~/.fermi_sso.cookies</i></dt>
+  <dd>Fermilab SSO cookie jar (mode 600); treat it like a password.</dd>
+  <dt><i>~/.cache/fermi_ifbeam/cache.sqlite</i></dt>
+  <dd>Default response cache.</dd>
+</dl>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="EXIT_STATUS"><a class="permalink" href="#EXIT_STATUS">EXIT
+  STATUS</a></h1>
+<dl class="Bl-tag">
+  <dt><b>0</b></dt>
+  <dd>Success.</dd>
+  <dt><b>1</b></dt>
+  <dd>No data matched, or (ifbeam-status) the collectors are unhealthy.</dd>
+  <dt><b>2</b></dt>
+  <dd>Usage error, including an unparsable time.</dd>
+  <dt><b>3</b></dt>
+  <dd>SSO login failed or Fermi-SSO-AccessLib is not installed.</dd>
+  <dt><b>4</b></dt>
+  <dd>Server or connection error (HTTP 400 &#x201C;Bundle not found&#x201D;,
+      HTTP 5xx, no host reachable).</dd>
+</dl>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="EXAMPLES"><a class="permalink" href="#EXAMPLES">EXAMPLES</a></h1>
+<p class="Pp">Check the SSO login:</p>
+<p class="Pp"></p>
+<div class="Bd-indent">
+<pre>ifbeam-catalog whoami</pre>
+</div>
+<p class="Pp">BNB bundles:</p>
+<p class="Pp"></p>
+<div class="Bd-indent">
+<pre>ifbeam-catalog bundles --group BNB</pre>
+</div>
+<p class="Pp">Devices of a bundle, then its data:</p>
+<p class="Pp"></p>
+<div class="Bd-indent">
+<pre>ifbeam-catalog show NuMI_Muon -f json
+ifbeam-bundle NuMI_Muon --last 2m</pre>
+</div>
+<p class="Pp">Refresh an expired cookie jar with Kerberos:</p>
+<p class="Pp"></p>
+<div class="Bd-indent">
+<pre>ifbeam-catalog bundles --sso-auth kerberos -c ~/.fermi_sso.cookies</pre>
+</div>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="AUTHORS"><a class="permalink" href="#AUTHORS">AUTHORS</a></h1>
+<p class="Pp">Andrew Norman, Fermilab.</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="SEE_ALSO"><a class="permalink" href="#SEE_ALSO">SEE
+  ALSO</a></h1>
+<p class="Pp"><b>ifbeam</b>(1), <b>ifbeam-var</b>(1), <b>ifbeam-bundle</b>(1),
+    <b>ifbeam-event</b>(1), <b>ifbeam-status</b>(1), <b>ifbeam-diag</b>(1),
+    <b>ifbeam-mcp</b>(1), <b>fermi_ifbeam</b>(3), <b>IFBeamClient</b>(3),
+    <b>fermi-sso-probe</b>(1)</p>
+</section>
+</div>
+<table class="foot">
+  <tr>
+    <td class="foot-date">2026-12-10</td>
+    <td class="foot-os">fermi-ifbeam-accesslib 0.1.0</td>
+  </tr>
+</table>
+</body>
+</html>

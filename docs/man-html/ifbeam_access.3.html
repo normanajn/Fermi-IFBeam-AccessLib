@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <style>
+    table.head, table.foot { width: 100%; }
+    td.head-rtitle, td.foot-os { text-align: right; }
+    td.head-vol { text-align: center; }
+    .Nd, .Bf, .Op { display: inline; }
+    .Pa, .Ad { font-style: italic; }
+    .Ms { font-weight: bold; }
+    .Bl-diag > dt { font-weight: bold; }
+    code.Nm, .Fl, .Cm, .Ic, code.In, .Fd, .Fn, .Cd { font-weight: bold;
+      font-family: inherit; }
+  </style>
+  <title>IFBEAM_ACCESS(3)</title>
+</head>
+<body>
+<table class="head">
+  <tr>
+    <td class="head-ltitle">IFBEAM_ACCESS(3)</td>
+    <td class="head-vol">Library Functions</td>
+    <td class="head-rtitle">IFBEAM_ACCESS(3)</td>
+  </tr>
+</table>
+<div class="manual-text">
+<section class="Sh">
+<h1 class="Sh" id="NAME"><a class="permalink" href="#NAME">NAME</a></h1>
+<p class="Pp">ifbeam_access - C++17 client for the Fermilab IFBeam data
+  server</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="SYNOPSIS"><a class="permalink" href="#SYNOPSIS">SYNOPSIS</a></h1>
+<pre><b>#include &lt;ifbeam/ifbeam.hpp&gt;</b>
+<b>using namespace fermi::ifbeam;</b>
+
+<b>Client(ClientOptions </b><i>opts</i><b> = ClientOptions(), std::shared_ptr&lt;Transport&gt; </b><i>t</i><b> = nullptr);</b>
+<b>Measurement Client::get_variable(const std::string&amp; </b><i>var</i><b>, const std::string&amp; </b><i>event</i><b>, const std::string&amp; </b><i>t</i><b> = &quot;&quot;) const;</b>
+<b>Dataset Client::get_variable_series(</b><i>var</i><b>, </b><i>event</i><b>, </b><i>t0</i><b>, </b><i>t1</i><b>, double </b><i>chunk</i><b> = 0) const;</b>
+<b>Dataset Client::get_bundle(</b><i>bundle</i><b>, </b><i>t</i><b> = &quot;&quot;) const;</b>
+<b>Dataset Client::get_bundle_series(</b><i>bundle</i><b>, </b><i>t0</i><b>, </b><i>t1</i><b>, double </b><i>chunk</i><b> = 0) const;</b>
+<b>Dataset Client::get_event_snapshot(</b><i>event</i><b>, </b><i>t</i><b> = &quot;&quot;) const;</b>
+<b>long long Client::last_event_time(</b><i>event</i><b>) const;</b>
+<b>std::string Client::raw_get(</b><i>path</i><b>, </b><i>params</i><b>) const;</b>
+
+<b>BeamFolder(const std::string&amp; </b><i>bundle</i><b>, const std::string&amp; </b><i>url</i><b> = &quot;&quot;, double </b><i>width</i><b> = 1200, std::shared_ptr&lt;Client&gt; </b><i>c</i><b> = nullptr);</b>
+<b>BeamFolderScanner(const std::string&amp; </b><i>bundle</i><b>, double </b><i>start</i><b>, ...);</b>
+
+<b>double parse_time(const std::string&amp; </b><i>spec</i><b>, double </b><i>reference</i><b> = -1);</b>
+<b>double parse_time(const std::string&amp; </b><i>spec</i><b>, double </b><i>reference</i><b>, NaiveZone </b><i>zone</i><b>);</b>
+<b>NaiveZone naive_zone_from_string(const std::string&amp; </b><i>name</i><b>);</b>
+<b>NaiveZone default_naive_zone();</b>
+<b>long utc_offset(double </b><i>utc</i><b>, NaiveZone </b><i>zone</i><b>);</b>
+<b>double local_to_utc(double </b><i>wall</i><b>, NaiveZone </b><i>zone</i><b>);</b>
+<b>double parse_duration(const std::string&amp; </b><i>text</i><b>);</b>
+<b>Dataset parse_csv(const std::string&amp; </b><i>text</i><b>);</b>
+<b>Dataset parse_xml(const std::string&amp; </b><i>text</i><b>);</b>
+<b>Dataset parse_json(const std::string&amp; </b><i>text</i><b>);</b></pre>
+<p class="Pp">Link with <b>-lifbeam_access</b> (pkg-config <b>ifbeam_access</b>,
+    CMake <b>find_package(ifbeam_access)</b>, target
+    <b>ifbeam::ifbeam_access</b>).</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="DESCRIPTION"><a class="permalink" href="#DESCRIPTION">DESCRIPTION</a></h1>
+<section class="Ss">
+<h2 class="Ss" id="Measurement"><a class="permalink" href="#Measurement">Measurement</a></h2>
+<pre>struct Measurement {
+<br/>
+    std::string event;          // &quot;e,a9&quot;; empty for bundle/event CSV schemas
+<br/>
+    std::string name;           // &quot;E:TOR101&quot;, &quot;E:HIBTGT[]&quot;
+<br/>
+    std::int64_t clock_ms;      // epoch milliseconds, UTC
+<br/>
+    std::string units;
+<br/>
+    std::vector&lt;double&gt; values; // 1 for scalars, N for arrays
+<br/>
+    double time_seconds() const;
+<br/>
+    double value() const;       // values[0] or NaN
+<br/>
+    bool is_vector() const;
+};
+using Dataset = std::vector&lt;Measurement&gt;;</pre>
+</section>
+<section class="Ss">
+<h2 class="Ss" id="Client"><a class="permalink" href="#Client">Client</a></h2>
+<p class="Pp">Talks to <b>{base}/data/data</b>. <b>ClientOptions</b> holds
+    <b>base_urls</b> (ordered failover; default ifb-data.fnal.gov:8104,
+    dbdata3vm.fnal.gov:9443, dbweb-a.fnal.gov:8443), <b>timeout_seconds</b>
+    (60), <b>retries</b> (2 extra attempts per host on transport errors and HTTP
+    502/503/504), <b>user_agent</b>, <b>variable_chunk_seconds</b> (3600),
+    <b>bundle_chunk_seconds</b> (300), <b>ca_bundle</b>, <b>verify_tls</b>,
+    <b>naive_zone</b> (America/Chicago). <b>options_from_env()</b> applies
+    <b>IFBEAM_URL</b>, <b>IFBEAM_TIMEOUT</b>, <b>IFBEAM_RETRIES</b>,
+    <b>IFBEAM_CA_BUNDLE</b>, <b>IFBEAM_NAIVE_TZ</b>.</p>
+<p class="Pp"><b>get_variable</b> requests <b>f=xml</b> because the server
+    answers single-time CSV requests with HTTP 500. Interval methods request
+    <b>f=csv</b> in chunks and drop duplicate (name, clock) rows at chunk
+    boundaries. A device written <b>E:X[n]</b> is requested as <b>E:X[]</b> and
+    reduced to element <i>n</i> client-side (NaN where the sample is
+  shorter).</p>
+<p class="Pp">Time arguments are strings parsed by <b>parse_time</b> with the
+    client's <b>naive_zone</b>: epoch seconds, ISO-8601 with <b>Z</b>/offset,
+    ISO-8601 without offset (wall time in the naive zone), <b>now</b>,
+    <b>today</b>, <b>yesterday</b>, <b>-1h30m</b>, <b>now-10m</b>, <b>-30s</b>,
+    <b>-5m</b>, <b>-2h</b>, <b>-3d</b>, <b>-1w</b>. An empty string means
+    &#x201C;latest&#x201D; for single-time methods.</p>
+</section>
+<section class="Ss">
+<h2 class="Ss" id="Naive_time_zone"><a class="permalink" href="#Naive_time_zone">Naive
+  time zone</a></h2>
+<p class="Pp"><b>NaiveZone</b> is <b>UTC</b> or <b>AmericaChicago</b> (default;
+    the convention of the server and its web UI). <b>naive_zone_from_string</b>
+    accepts <b>UTC</b>, <b>America/Chicago</b> and <b>US/Central</b>
+    (case-insensitive) and throws <b>ParseError</b> otherwise;
+    <b>default_naive_zone()</b> reads <b>IFBEAM_NAIVE_TZ</b>. America/Chicago
+    uses the US rules: CST -6 h, CDT -5 h; 2007+ second Sunday of March 02:00 to
+    first Sunday of November 02:00; 1987-2006 first Sunday of April to last
+    Sunday of October; 1967-1986 last Sunday of April to last Sunday of October;
+    no DST before 1967. <b>local_to_utc</b> gives a skipped spring wall time the
+    standard offset and a repeated autumn wall time its first (daylight)
+    occurrence, matching Python zoneinfo with fold=0.</p>
+</section>
+<section class="Ss">
+<h2 class="Ss" id="Transport"><a class="permalink" href="#Transport">Transport</a></h2>
+<p class="Pp"><b>Transport::get(url, timeout, user_agent)</b> returns
+    <b>HttpResponse{status, body}</b>. The default is libcurl
+    (<b>make_curl_transport</b>); pass another implementation to the Client
+    constructor to mock the server or route through a proxy.</p>
+</section>
+<section class="Ss">
+<h2 class="Ss" id="BeamFolder"><a class="permalink" href="#BeamFolder">BeamFolder</a></h2>
+<p class="Pp">Successor of the legacy <b>ifbeam</b> package's class. Fetches a
+    bundle in windows of <i>time_width</i> seconds rounded to 60/900/3600 s and
+    answers lookups from that cache.</p>
+<dl class="Bl-tag">
+  <dt id="get_named_values(when,"><a class="permalink" href="#get_named_values(when,"><b>get_named_values(when,
+    A,B[3],C@ , &amp;times)</b></a></dt>
+  <dd>Values of each listed variable at <i>when</i>. A sample matches when its
+      time is within <b>epsilon</b> (default 0.125 s) of <i>when</i>; <b>[n]</b>
+      selects an array element; <b>@</b> records the sample time.</dd>
+  <dt id="get_named_vector(when,"><a class="permalink" href="#get_named_vector(when,"><b>get_named_vector(when,
+    E:X[] , &amp;t)</b></a></dt>
+  <dd>All elements; throws if the nearest sample is further than
+      <b>valid_window</b> (120 s) or than <b>epsilon</b>.</dd>
+  <dt id="get_time_list(name),"><a class="permalink" href="#get_time_list(name),"><b>get_time_list(name),
+    get_device_list()</b></a></dt>
+  <dd>Contents of the cache.</dd>
+</dl>
+<p class="Pp">Legacy names <b>GetNamedData</b> (varargs <b>double*</b>, one
+    extra for each <b>@</b>), <b>GetNamedVector</b>, <b>GetTimeList</b>,
+    <b>GetDeviceList</b>, <b>FillCache</b>, <b>setValidWindow</b>,
+    <b>set_epsilon</b> and <b>BeamFolderScanner::NextDataRow</b> are provided,
+    and namespace <b>ifbeam_ns</b> aliases the classes and
+    <b>WebAPIException</b>.</p>
+</section>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="ERRORS"><a class="permalink" href="#ERRORS">ERRORS</a></h1>
+<p class="Pp">All exceptions derive from <b>IFBeamError</b>
+    (std::runtime_error): <b>TransportError</b> (no host reachable),
+    <b>HTTPError</b> (<b>status()</b>, <b>body()</b>, <b>url()</b>),
+    <b>NotFound</b> (HTTP 400/404 naming a missing object, e.g. &#x201C;Bundle
+    not found&#x201D;), <b>ParseError</b>. An unknown device or event is not an
+    error at the server: interval methods return an empty Dataset and
+    <b>get_variable</b> throws <b>IFBeamError</b>.</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="EXAMPLE"><a class="permalink" href="#EXAMPLE">EXAMPLE</a></h1>
+<pre>Client c;
+Dataset d = c.get_variable_series(&quot;E:TOR101&quot;, &quot;e,a9&quot;, &quot;-10m&quot;, &quot;now&quot;);
+for (const auto&amp; m : d) std::cout &lt;&lt; m.clock_ms &lt;&lt; ' ' &lt;&lt; m.value() &lt;&lt; '\n';</pre>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="SEE_ALSO"><a class="permalink" href="#SEE_ALSO">SEE
+  ALSO</a></h1>
+<p class="Pp"><b>ifbeam_c</b>(3), <b>ifbeam-cpp</b>(1), docs/API.md,
+  docs/CPP.md</p>
+</section>
+</div>
+<table class="foot">
+  <tr>
+    <td class="foot-date">2026-12-10</td>
+    <td class="foot-os">Fermi-IFBeam-AccessLib 0.1.0</td>
+  </tr>
+</table>
+</body>
+</html>

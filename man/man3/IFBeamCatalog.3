@@ -1,0 +1,66 @@
+.TH IFBEAMCATALOG 3 2026-12-10 "fermi-ifbeam-accesslib 0.1.0" "Fermi\-IFBeam\-AccessLib"
+.SH NAME
+IFBeamCatalog \- IFBeam bundle catalogue through Fermilab SSO
+.SH SYNOPSIS
+.nf
+.B from fermi_ifbeam import IFBeamCatalog
+.BI "cat = IFBeamCatalog(settings=None, session=None, password=None, **" overrides )
+.fi
+.SH DESCRIPTION
+Reads the bundle catalogue from the IFBeam web application
+(\fBapp_url\fR, default https://dbweb\-a.fnal.gov:8443/ifbeam/app), which is
+behind Fermilab SSO. The session is created on first use by
+\fBrequests_fermi_sso.FermiSSOSession\fR according to \fBsso_auth\fR:
+\fBcookie\fR (default; reuses \fBsso_cookie_file\fR, ~/.fermi_sso.cookies, and is
+the only method for MFA accounts), \fBpassword\fR (\fBsso_user\fR and
+\fIpassword\fR or $FERMI_PASSWORD), \fBkerberos\fR (FERMI.WIN.FNAL.GOV ticket)
+or \fByubikey\fR (PIV certificate). \fIsession\fR supplies an already
+authenticated session instead. A page that is still the login page raises
+\fBSSOError\fR. Only GET requests to read\-only pages are made.
+.SH METHODS
+.TP
+\fBwhoami\fR()\fR
+Account the application reports as logged in (also stored in \fB.user\fR).
+.TP
+\fBlist_bundles\fR(pattern=None, group=None, event=None)\fR
+List of BundleInfo(name, event, device_count, modified_by, modified_date, group, collectable, storage, udp, hosts). \fIpattern\fR is a case\-insensitive regex; \fIgroup\fR is case\-insensitive with aliases BNB, booster, microboone \-> uBooNe.
+.TP
+\fBget_bundle_definition\fR(name)\fR
+BundleDefinition(name, event, devices, collectable, storage, udp, hosts), parsed from the bundle editor page (never submitted). Unknown bundle: HTTPError 404.
+.TP
+\fBbundle_history\fR(name)\fR
+List of BundleHistoryEntry(updated, updated_by, event, deleted, device_count, collectable, storage, udp, hosts, group, comment), all strings.
+.TP
+\fBlist_events\fR()\fR
+Event names from the Data Browser.
+.SH ERRORS
+\fBSSOError\fR when the SSO library is missing, the cookie jar does not exist (cookie mode), or the login did not complete; \fBHTTPError\fR for HTTP errors.
+.SH EXAMPLES
+Devices of every NuMI bundle:
+.PP
+.RS 4
+.nf
+from fermi_ifbeam import IFBeamCatalog
+cat = IFBeamCatalog()
+for b in cat.list_bundles(group='NuMI'):
+    print(b.name, b.event, cat.get_bundle_definition(b.name).devices[:5])
+.fi
+.RE
+.PP
+Refresh the cookie jar from the shell first if it has expired:
+.PP
+.RS 4
+.nf
+fermi\-sso\-probe \-c ~/.fermi_sso.cookies https://dbweb\-a.fnal.gov:8443/ifbeam/app/GUI/
+.fi
+.RE
+.SH AUTHORS
+Andrew Norman, Fermilab.
+.SH SEE ALSO
+.BR fermi_ifbeam (3),
+.BR IFBeamClient (3),
+.BR BeamFolder (3),
+.BR fermi_ifbeam.analysis (3),
+.BR ifbeam (1),
+.BR ifbeam_access (3),
+.BR fermi-sso-probe (1)

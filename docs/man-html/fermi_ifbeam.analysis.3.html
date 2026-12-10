@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <style>
+    table.head, table.foot { width: 100%; }
+    td.head-rtitle, td.foot-os { text-align: right; }
+    td.head-vol { text-align: center; }
+    .Nd, .Bf, .Op { display: inline; }
+    .Pa, .Ad { font-style: italic; }
+    .Ms { font-weight: bold; }
+    .Bl-diag > dt { font-weight: bold; }
+    code.Nm, .Fl, .Cm, .Ic, code.In, .Fd, .Fn, .Cd { font-weight: bold;
+      font-family: inherit; }
+  </style>
+  <title>FERMI_IFBEAM.ANALYSIS(3)</title>
+</head>
+<body>
+<table class="head">
+  <tr>
+    <td class="head-ltitle">FERMI_IFBEAM.ANALYSIS(3)</td>
+    <td class="head-vol">Fermi-IFBeam-AccessLib</td>
+    <td class="head-rtitle">FERMI_IFBEAM.ANALYSIS(3)</td>
+  </tr>
+</table>
+<div class="manual-text">
+<section class="Sh">
+<h1 class="Sh" id="NAME"><a class="permalink" href="#NAME">NAME</a></h1>
+<p class="Pp">fermi_ifbeam.analysis - summary statistics, thinning and pandas
+    conversion for IFBeam measurements</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="SYNOPSIS"><a class="permalink" href="#SYNOPSIS">SYNOPSIS</a></h1>
+<pre><b>from fermi_ifbeam.analysis import summarize, group_by_name, downsample, to_dataframe, to_wide</b></pre>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="DESCRIPTION"><a class="permalink" href="#DESCRIPTION">DESCRIPTION</a></h1>
+<p class="Pp">Dependency-free helpers for lists of <b>Measurement</b> objects,
+    plus an adapter to pandas, which is needed only by to_dataframe and to_wide
+    (<b>pip install 'fermi-ifbeam-accesslib[pandas]'</b>).</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="FUNCTIONS"><a class="permalink" href="#FUNCTIONS">FUNCTIONS</a></h1>
+<dl class="Bl-tag">
+  <dt id="summarize"><a class="permalink" href="#summarize"><b>summarize</b>(rows,
+    element=0, threshold=None, tz='UTC')</a></dt>
+  <dd>dict with count, valid (non-NaN), first, last, units, name, mean, std
+      (sample, n-1), min, max, sum of element <i>element</i>. With
+      <i>threshold</i> also fraction_above and sum_above: for E:TOR101 (E12
+      protons per spill) sum_above is the protons on target in units of 1e12 and
+      fraction_above the beam-on fraction.</dd>
+  <dt id="group_by_name"><a class="permalink" href="#group_by_name"><b>group_by_name</b>(rows)</a></dt>
+  <dd>dict device name -&gt; list of measurements.</dd>
+  <dt id="downsample"><a class="permalink" href="#downsample"><b>downsample</b>(rows,
+    max_points)</a></dt>
+  <dd>Every k-th row so that at most <i>max_points</i> remain, last row kept.
+      This thins; for averages use the server bins (bin_seconds).</dd>
+  <dt id="to_dataframe"><a class="permalink" href="#to_dataframe"><b>to_dataframe</b>(rows,
+    tz='UTC', expand_vectors=False)</a></dt>
+  <dd>Long DataFrame with columns time (tz-aware), clock_ms, event, name, units,
+      value, values; with <i>expand_vectors</i> the arrays become columns v0,
+      v1, ... padded with NaN.</dd>
+  <dt id="to_wide"><a class="permalink" href="#to_wide"><b>to_wide</b>(rows,
+    tz='UTC', element=0)</a></dt>
+  <dd>DataFrame indexed by time with one column per device (element
+      <i>element</i> of arrays). Devices of one bundle event have clocks about 1
+      ms apart, so they fall on neighbouring index entries; use
+      <b>df.resample('1s').mean()</b> or similar to align them on one row per
+      spill.</dd>
+</dl>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="EXAMPLES"><a class="permalink" href="#EXAMPLES">EXAMPLES</a></h1>
+<p class="Pp">Hourly POT bar chart:</p>
+<p class="Pp"></p>
+<div class="Bd-indent">
+<pre>df = to_dataframe(c.get_variable_series('E:TOR101', 'e,a9', t0, t1))
+df.set_index('time')['value'].clip(lower=0).resample('1h').sum().plot.bar()</pre>
+</div>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="AUTHORS"><a class="permalink" href="#AUTHORS">AUTHORS</a></h1>
+<p class="Pp">Andrew Norman, Fermilab.</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="SEE_ALSO"><a class="permalink" href="#SEE_ALSO">SEE
+  ALSO</a></h1>
+<p class="Pp"><b>fermi_ifbeam</b>(3), <b>IFBeamClient</b>(3),
+    <b>IFBeamCatalog</b>(3), <b>BeamFolder</b>(3), <b>ifbeam</b>(1),
+    <b>ifbeam_access</b>(3)</p>
+</section>
+</div>
+<table class="foot">
+  <tr>
+    <td class="foot-date">2026-12-10</td>
+    <td class="foot-os">fermi-ifbeam-accesslib 0.1.0</td>
+  </tr>
+</table>
+</body>
+</html>

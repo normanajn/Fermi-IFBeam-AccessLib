@@ -381,8 +381,9 @@ def build_server(tools: Optional[IFBeamTools] = None):
     def ifbeam_list_bundles(pattern: Optional[str] = None, group: Optional[str] = None,
                             event: Optional[str] = None) -> dict:
         """Bundle catalogue (SSO): name, event, device count, group,
-        collectable, storage, hosts. pattern is a regex on the name; group
-        e.g. NuMI, BNB, DUNE, SBND, Gm2, MCenter."""
+        collectable, storage, hosts. pattern is a regex on the name. group is
+        one of NuMI, uBooNe (BNB bundles; 'BNB' is accepted), DUNE, NOvA, SBND,
+        MCenter, Gm2, Emphatic, NobleDetector, root (collector configs)."""
         return guard(lambda: tools.list_bundles(pattern, group, event))
 
     @tool

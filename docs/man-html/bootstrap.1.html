@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <style>
+    table.head, table.foot { width: 100%; }
+    td.head-rtitle, td.foot-os { text-align: right; }
+    td.head-vol { text-align: center; }
+    .Nd, .Bf, .Op { display: inline; }
+    .Pa, .Ad { font-style: italic; }
+    .Ms { font-weight: bold; }
+    .Bl-diag > dt { font-weight: bold; }
+    code.Nm, .Fl, .Cm, .Ic, code.In, .Fd, .Fn, .Cd { font-weight: bold;
+      font-family: inherit; }
+  </style>
+  <title>BOOTSTRAP(1)</title>
+</head>
+<body>
+<table class="head">
+  <tr>
+    <td class="head-ltitle">BOOTSTRAP(1)</td>
+    <td class="head-vol">Fermi-IFBeam-AccessLib</td>
+    <td class="head-rtitle">BOOTSTRAP(1)</td>
+  </tr>
+</table>
+<div class="manual-text">
+<section class="Sh">
+<h1 class="Sh" id="NAME"><a class="permalink" href="#NAME">NAME</a></h1>
+<p class="Pp">bootstrap - set up the Fermi-IFBeam-AccessLib development
+    environment</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="SYNOPSIS"><a class="permalink" href="#SYNOPSIS">SYNOPSIS</a></h1>
+<p class="Pp"><b>bootstrap.sh</b> [<b>--cpp</b>] [<b>--no-test</b>]
+    [<b>--python</b> <i>PATH</i>]
+  <br/>
+  <b>bootstrap.ps1</b> [<b>-Cpp</b>] [<b>-NoTest</b>] [<b>-Python</b>
+    <i>PATH</i>]</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="DESCRIPTION"><a class="permalink" href="#DESCRIPTION">DESCRIPTION</a></h1>
+<p class="Pp">Creates the virtual environment <i>./venv</i> (or updates an
+    existing one in place), upgrades pip, installs <i>requirements.txt</i> and
+    <i>requirements-dev.txt</i>, installs the package in editable mode, and
+    installs Fermi-SSO-AccessLib from <i>../Fermi-SSO-AccessLib</i> when that
+    directory exists, otherwise from its git+ssh URL (the <b>[sso]</b> extra).
+    With <b>--cpp</b> it also configures and builds the C++ library, the
+    <b>ifbeam-cpp</b> tool and the <b>fermi_ifbeam._native</b> module with CMake
+    in <i>build/</i> and runs ctest. Finally it runs the offline pytest suite.
+    <b>bootstrap.sh</b> is for Linux and macOS; <b>bootstrap.ps1</b> for Windows
+    11 PowerShell. It is safe to re-run.</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="OPTIONS"><a class="permalink" href="#OPTIONS">OPTIONS</a></h1>
+<dl class="Bl-tag">
+  <dt id="cpp"><a class="permalink" href="#cpp"><b>--cpp</b></a></dt>
+  <dd>Also build and test the C++ library (needs CMake, a C++17 compiler,
+      libcurl; CppUnit and pybind11 optional).</dd>
+  <dt id="no"><a class="permalink" href="#no"><b>--no-test</b></a></dt>
+  <dd>Skip the test suites.</dd>
+  <dt id="python"><a class="permalink" href="#python"><b>--python</b>
+    <i>PATH</i></a></dt>
+  <dd>Interpreter used to create the venv (<b>$PYTHON</b>; python3). Python 3.9
+      or later; the MCP server needs 3.10.</dd>
+</dl>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="EXIT_STATUS"><a class="permalink" href="#EXIT_STATUS">EXIT
+  STATUS</a></h1>
+<p class="Pp">0 on success; non-zero if any step fails.</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="EXAMPLES"><a class="permalink" href="#EXAMPLES">EXAMPLES</a></h1>
+<p class="Pp">Full setup with the C++ library:</p>
+<p class="Pp"></p>
+<div class="Bd-indent">
+<pre>./bootstrap.sh --cpp</pre>
+</div>
+<p class="Pp">Windows:</p>
+<p class="Pp"></p>
+<div class="Bd-indent">
+<pre>powershell -ExecutionPolicy Bypass -File bootstrap.ps1 -Cpp</pre>
+</div>
+<p class="Pp">Live tests after bootstrap:</p>
+<p class="Pp"></p>
+<div class="Bd-indent">
+<pre>IFBEAM_LIVE=1 ./venv/bin/pytest -m live</pre>
+</div>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="AUTHORS"><a class="permalink" href="#AUTHORS">AUTHORS</a></h1>
+<p class="Pp">Andrew Norman, Fermilab.</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="SEE_ALSO"><a class="permalink" href="#SEE_ALSO">SEE
+  ALSO</a></h1>
+<p class="Pp"><b>ifbeam</b>(1), <b>start-ifbeam-mcp</b>(1),
+  <b>ifbeam-cpp</b>(1)</p>
+</section>
+</div>
+<table class="foot">
+  <tr>
+    <td class="foot-date">2026-12-10</td>
+    <td class="foot-os">fermi-ifbeam-accesslib 0.1.0</td>
+  </tr>
+</table>
+</body>
+</html>

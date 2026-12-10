@@ -1,0 +1,144 @@
+.TH IFBEAMCLIENT 3 2026-12-10 "fermi-ifbeam-accesslib 0.1.0" "Fermi\-IFBeam\-AccessLib"
+.SH NAME
+IFBeamClient \- client for the public IFBeam data, status and beam-monitor routes
+.SH SYNOPSIS
+.nf
+.B from fermi_ifbeam import IFBeamClient
+.BI "c = IFBeamClient(settings=None, session=None, **" overrides )
+.fi
+.SH DESCRIPTION
+Reads \fB/ifbeam/data\fR, \fB/ifbeam/memdb\fR and \fB/ifbeam/bmon\fR. Without
+\fIsettings\fR, \fBload_settings\fR(\fIoverrides\fR) is used, so keyword arguments
+such as \fBurls=[...]\fR, \fBtimeout=30\fR or \fBcache_enabled=True\fR override
+every other source. \fIsession\fR reuses an existing requests.Session.
+.PP
+Data requests go to \fBurls\fR in order; status and beam\-monitor requests to
+\fBstatus_urls\fR (the ifb\-data alias serves only /ifbeam/data). Connection
+errors and HTTP 503/504 are retried \fBretries\fR times per host with doubling
+back\-off; HTTP 502 fails over at once and the host is skipped for that route
+afterwards; the last host that answered is tried first next time. HTTP 4xx and
+500 raise immediately (see \fBfermi_ifbeam\fR(3) EXCEPTIONS).
+.PP
+All time arguments accept the forms of \fBparse_time\fR: epoch seconds or
+milliseconds, ISO\-8601 (no offset means \fBnaive_tz\fR, America/Chicago),
+datetime, relative strings (\fB\-1h\fR) and \fBnow\fR/\fBtoday\fR/\fByesterday\fR. They are
+sent as epoch seconds with millisecond precision. A \fIt1\fR of None means now.
+Variable names may select one array element, \fBE:HIBTGT[2]\fR: the array
+\fBE:HIBTGT[]\fR is fetched and the element sliced locally.
+.SH DATA METHODS
+.TP
+\fBget_variable\fR(variable, event, t=None)\fR
+Sample nearest \fIt\fR (latest if None) as a Measurement, or None. Fetched as XML (single\-time CSV is broken on the server).
+.TP
+\fBget_variable_series\fR(variable, event, t0, t1=None, bin_seconds=None, chunk_seconds=None)\fR
+Every sample in [t0, t1], fetched as CSV in chunks of \fBvariable_chunk_seconds\fR and de\-duplicated on (name, clock). With \fIbin_seconds\fR one request to the binned JSON route: one Measurement per bin holding the bin mean.
+.TP
+\fBiter_variable_series\fR(variable, event, t0, t1=None, chunk_seconds=None)\fR
+Generator form, one chunk in memory at a time.
+.TP
+\fBget_variables\fR(variables, event, t0, t1=None)\fR
+dict name \-> series for several devices of one event.
+.TP
+\fBget_bundle\fR(bundle, t=None)\fR
+Every device of \fIbundle\fR at the event nearest \fIt\fR; default now minus \fBsnapshot_lag_seconds\fR (the server returns an empty snapshot within about a minute of now).
+.TP
+\fBget_bundle_series\fR(bundle, t0, t1=None, devices=None, chunk_seconds=None)\fR
+Every reading in [t0, t1] in chunks of \fBbundle_chunk_seconds\fR. \fIdevices\fR is a list of names or globs (brackets literal). Measurements carry no event (the bundle files have none).
+.TP
+\fBiter_bundle_series\fR(...)\fR
+Generator form of get_bundle_series.
+.TP
+\fBget_event_snapshot\fR(event, t=None, devices=None)\fR
+Every device read on one occurrence of \fIevent\fR; same default time as get_bundle.
+.TP
+\fBlist_event_devices\fR(event, pattern=None)\fR
+Sorted list of {name, units, length} from the snapshot.
+.TP
+\fBlast_event_time\fR(event)\fR
+LastEvent for the newest stored occurrence.
+.SH STATUS AND QUALITY METHODS
+.TP
+\fBhealth\fR(stale_after=120.0)\fR
+dict: ok, checked_at, heartbeats, stale_heartbeats, processes, not_running, event_age_seconds.
+.TP
+\fBcollector_heartbeats\fR()\fR
+List of CollectorHeartbeat.
+.TP
+\fBcollector_processes\fR()\fR
+List of {host, collector, state, pid, reported}.
+.TP
+\fBcollector_files\fR()\fR
+List of {collector, host, file, events, closed}.
+.TP
+\fBcollector_events\fR(event='*')\fR
+dict event \-> {clock_ms, delay_ms, received}.
+.TP
+\fBreplication_status\fR()\fR
+Latest timestamp and lag per realtime and historical database, from the web application's public get_event_timestmaps route.
+.TP
+\fBdata_loss\fR()\fR
+{count, loss} over 24 h.
+.TP
+\fBout_of_time_data\fR(window=86400, event=None)\fR
+Devices stored with out\-of\-window clocks.
+.TP
+\fBlogger_crosscheck\fR()\fR
+IFBeam versus ACNET data\-logger counts of the A9 counter.
+.TP
+\fBspill_time\fR(t=None, spill_type='a9', beamline='numimon')\fR
+Nearest spill from the beam\-monitor service.
+.TP
+\fBmemdb\fR(path)\fR
+Raw JSON of /ifbeam/memdb/get/Collector/\fIpath\fR.
+.TP
+\fBraw_get\fR(path, params=None, cache_t1=None)\fR
+Body of any GET under the base URL, with failover; \fIcache_t1\fR enables the cache for an interval ending then.
+.TP
+\fBping\fR()\fR
+Reachability and round\-trip time of every data and status URL.
+.SH ATTRIBUTES
+.TP
+\fBsettings\fR, \fBurls\fR, \fBstatus_urls\fR, \fBsession\fR
+Configuration in use.
+.TP
+\fBcache\fR
+ResponseCache when enabled, else None; \fBstats()\fR and \fBclear()\fR.
+.TP
+\fBnative\fR
+The fermi_ifbeam._native module when built and \fBuse_native\fR is true; used for CSV bodies over 64 kB.
+.TP
+\fBrequest_count\fR, \fBlast_url\fR
+HTTP requests made, and the last URL fetched.
+.SH CACHE
+With \fBcache_enabled\fR, each request whose interval ended at least \fBcache_min_age_seconds\fR (600) ago is stored zlib\-compressed in the SQLAlchemy database \fBcache_url\fR, keyed on path and resolved parameters. Snapshots and open intervals are never cached. Requires SQLAlchemy (extra \fB[cache]\fR).
+.SH EXAMPLES
+Protons on target for one day:
+.PP
+.RS 4
+.nf
+from fermi_ifbeam import IFBeamClient
+from fermi_ifbeam.analysis import summarize
+c = IFBeamClient()
+rows = c.get_variable_series('E:TOR101', 'e,a9', '2026\-12\-09T00:00', '2026\-12\-10T00:00')
+s = summarize(rows, threshold=0.5)
+print(s['sum_above'] * 1e12, 'protons; beam\-on fraction', s['fraction_above'])
+.fi
+.RE
+.PP
+A bundle over ten minutes as a wide DataFrame:
+.PP
+.RS 4
+.nf
+from fermi_ifbeam.analysis import to_wide
+df = to_wide(c.get_bundle_series('NuMI_Muon', '\-12m', '\-2m', devices=['E:MM*']))
+.fi
+.RE
+.SH AUTHORS
+Andrew Norman, Fermilab.
+.SH SEE ALSO
+.BR fermi_ifbeam (3),
+.BR IFBeamCatalog (3),
+.BR BeamFolder (3),
+.BR fermi_ifbeam.analysis (3),
+.BR ifbeam (1),
+.BR ifbeam_access (3)

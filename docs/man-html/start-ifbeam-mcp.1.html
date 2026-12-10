@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <style>
+    table.head, table.foot { width: 100%; }
+    td.head-rtitle, td.foot-os { text-align: right; }
+    td.head-vol { text-align: center; }
+    .Nd, .Bf, .Op { display: inline; }
+    .Pa, .Ad { font-style: italic; }
+    .Ms { font-weight: bold; }
+    .Bl-diag > dt { font-weight: bold; }
+    code.Nm, .Fl, .Cm, .Ic, code.In, .Fd, .Fn, .Cd { font-weight: bold;
+      font-family: inherit; }
+  </style>
+  <title>START-IFBEAM-MCP(1)</title>
+</head>
+<body>
+<table class="head">
+  <tr>
+    <td class="head-ltitle">START-IFBEAM-MCP(1)</td>
+    <td class="head-vol">Fermi-IFBeam-AccessLib</td>
+    <td class="head-rtitle">START-IFBEAM-MCP(1)</td>
+  </tr>
+</table>
+<div class="manual-text">
+<section class="Sh">
+<h1 class="Sh" id="NAME"><a class="permalink" href="#NAME">NAME</a></h1>
+<p class="Pp">start-ifbeam-mcp - start the IFBeam MCP server as a background
+    HTTP service</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="SYNOPSIS"><a class="permalink" href="#SYNOPSIS">SYNOPSIS</a></h1>
+<p class="Pp"><b>start-ifbeam-mcp.sh</b> [<b>--port</b> <i>PORT</i>]
+    [<b>--host</b> <i>HOST</i>] [<b>--foreground</b>]</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="DESCRIPTION"><a class="permalink" href="#DESCRIPTION">DESCRIPTION</a></h1>
+<p class="Pp">Creates or updates the project virtual environment with
+    <b>bootstrap.sh --no-test</b>, then launches</p>
+<p class="Pp"></p>
+<div class="Bd-indent">ifbeam-mcp --transport streamable-http --host 127.0.0.1
+  --port ${IFBEAM_MCP_PORT:-8765} --pid-file run/ifbeam-mcp.pid</div>
+<p class="Pp">in the background with output in <i>run/ifbeam-mcp.log</i>. If the
+    pid file names a live process the script reports it and exits without
+    starting a second server. Claude Code normally starts the server itself over
+    stdio; this script is for HTTP clients and shared use on one machine.</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="OPTIONS"><a class="permalink" href="#OPTIONS">OPTIONS</a></h1>
+<dl class="Bl-tag">
+  <dt id="port"><a class="permalink" href="#port"><b>--port</b>
+    <i>PORT</i></a></dt>
+  <dd>Listen port (<b>$IFBEAM_MCP_PORT</b>; 8765).</dd>
+  <dt id="host"><a class="permalink" href="#host"><b>--host</b>
+    <i>HOST</i></a></dt>
+  <dd>Listen address (<b>$IFBEAM_MCP_HOST</b>; 127.0.0.1).</dd>
+  <dt id="foreground"><a class="permalink" href="#foreground"><b>--foreground</b></a></dt>
+  <dd>Run in the foreground instead of detaching (logs to the terminal).</dd>
+</dl>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="FILES"><a class="permalink" href="#FILES">FILES</a></h1>
+<dl class="Bl-tag">
+  <dt id="run/ifbeam"><a class="permalink" href="#run/ifbeam"><i>run/ifbeam-mcp.pid</i></a></dt>
+  <dd>Process id of the running server.</dd>
+  <dt id="run/ifbeam~2"><a class="permalink" href="#run/ifbeam~2"><i>run/ifbeam-mcp.log</i></a></dt>
+  <dd>Server output.</dd>
+</dl>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="EXIT_STATUS"><a class="permalink" href="#EXIT_STATUS">EXIT
+  STATUS</a></h1>
+<p class="Pp">0 when the server was started or is already running; non-zero when
+    bootstrap or the launch failed.</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="EXAMPLES"><a class="permalink" href="#EXAMPLES">EXAMPLES</a></h1>
+<p class="Pp">Start on another port and follow the log:</p>
+<p class="Pp"></p>
+<div class="Bd-indent">
+<pre>./start-ifbeam-mcp.sh --port 9000
+tail -f run/ifbeam-mcp.log</pre>
+</div>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="AUTHORS"><a class="permalink" href="#AUTHORS">AUTHORS</a></h1>
+<p class="Pp">Andrew Norman, Fermilab.</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="SEE_ALSO"><a class="permalink" href="#SEE_ALSO">SEE
+  ALSO</a></h1>
+<p class="Pp"><b>stop-ifbeam-mcp</b>(1), <b>ifbeam-mcp</b>(1),
+    <b>bootstrap</b>(1)</p>
+</section>
+</div>
+<table class="foot">
+  <tr>
+    <td class="foot-date">2026-12-10</td>
+    <td class="foot-os">fermi-ifbeam-accesslib 0.1.0</td>
+  </tr>
+</table>
+</body>
+</html>

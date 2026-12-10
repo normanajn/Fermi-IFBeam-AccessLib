@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <style>
+    table.head, table.foot { width: 100%; }
+    td.head-rtitle, td.foot-os { text-align: right; }
+    td.head-vol { text-align: center; }
+    .Nd, .Bf, .Op { display: inline; }
+    .Pa, .Ad { font-style: italic; }
+    .Ms { font-weight: bold; }
+    .Bl-diag > dt { font-weight: bold; }
+    code.Nm, .Fl, .Cm, .Ic, code.In, .Fd, .Fn, .Cd { font-weight: bold;
+      font-family: inherit; }
+  </style>
+  <title>IFBEAMCATALOG(3)</title>
+</head>
+<body>
+<table class="head">
+  <tr>
+    <td class="head-ltitle">IFBEAMCATALOG(3)</td>
+    <td class="head-vol">Fermi-IFBeam-AccessLib</td>
+    <td class="head-rtitle">IFBEAMCATALOG(3)</td>
+  </tr>
+</table>
+<div class="manual-text">
+<section class="Sh">
+<h1 class="Sh" id="NAME"><a class="permalink" href="#NAME">NAME</a></h1>
+<p class="Pp">IFBeamCatalog - IFBeam bundle catalogue through Fermilab SSO</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="SYNOPSIS"><a class="permalink" href="#SYNOPSIS">SYNOPSIS</a></h1>
+<pre><b>from fermi_ifbeam import IFBeamCatalog</b>
+<b>cat = IFBeamCatalog(settings=None, session=None, password=None, **</b><i>overrides</i><b>)</b></pre>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="DESCRIPTION"><a class="permalink" href="#DESCRIPTION">DESCRIPTION</a></h1>
+<p class="Pp">Reads the bundle catalogue from the IFBeam web application
+    (<b>app_url</b>, default https://dbweb-a.fnal.gov:8443/ifbeam/app), which is
+    behind Fermilab SSO. The session is created on first use by
+    <b>requests_fermi_sso.FermiSSOSession</b> according to <b>sso_auth</b>:
+    <b>cookie</b> (default; reuses <b>sso_cookie_file</b>, ~/.fermi_sso.cookies,
+    and is the only method for MFA accounts), <b>password</b> (<b>sso_user</b>
+    and <i>password</i> or $FERMI_PASSWORD), <b>kerberos</b> (FERMI.WIN.FNAL.GOV
+    ticket) or <b>yubikey</b> (PIV certificate). <i>session</i> supplies an
+    already authenticated session instead. A page that is still the login page
+    raises <b>SSOError</b>. Only GET requests to read-only pages are made.</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="METHODS"><a class="permalink" href="#METHODS">METHODS</a></h1>
+<dl class="Bl-tag">
+  <dt id="whoami"><a class="permalink" href="#whoami"><b>whoami</b>()</a></dt>
+  <dd>Account the application reports as logged in (also stored in
+      <b>.user</b>).</dd>
+  <dt id="list_bundles"><a class="permalink" href="#list_bundles"><b>list_bundles</b>(pattern=None,
+    group=None, event=None)</a></dt>
+  <dd>List of BundleInfo(name, event, device_count, modified_by, modified_date,
+      group, collectable, storage, udp, hosts). <i>pattern</i> is a
+      case-insensitive regex; <i>group</i> is case-insensitive with aliases BNB,
+      booster, microboone -&gt; uBooNe.</dd>
+  <dt id="get_bundle_definition"><a class="permalink" href="#get_bundle_definition"><b>get_bundle_definition</b>(name)</a></dt>
+  <dd>BundleDefinition(name, event, devices, collectable, storage, udp, hosts),
+      parsed from the bundle editor page (never submitted). Unknown bundle:
+      HTTPError 404.</dd>
+  <dt id="bundle_history"><a class="permalink" href="#bundle_history"><b>bundle_history</b>(name)</a></dt>
+  <dd>List of BundleHistoryEntry(updated, updated_by, event, deleted,
+      device_count, collectable, storage, udp, hosts, group, comment), all
+      strings.</dd>
+  <dt id="list_events"><a class="permalink" href="#list_events"><b>list_events</b>()</a></dt>
+  <dd>Event names from the Data Browser.</dd>
+</dl>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="ERRORS"><a class="permalink" href="#ERRORS">ERRORS</a></h1>
+<p class="Pp"><b>SSOError</b> when the SSO library is missing, the cookie jar
+    does not exist (cookie mode), or the login did not complete;
+    <b>HTTPError</b> for HTTP errors.</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="EXAMPLES"><a class="permalink" href="#EXAMPLES">EXAMPLES</a></h1>
+<p class="Pp">Devices of every NuMI bundle:</p>
+<p class="Pp"></p>
+<div class="Bd-indent">
+<pre>from fermi_ifbeam import IFBeamCatalog
+cat = IFBeamCatalog()
+for b in cat.list_bundles(group='NuMI'):
+<br/>
+    print(b.name, b.event, cat.get_bundle_definition(b.name).devices[:5])</pre>
+</div>
+<p class="Pp">Refresh the cookie jar from the shell first if it has expired:</p>
+<p class="Pp"></p>
+<div class="Bd-indent">
+<pre>fermi-sso-probe -c ~/.fermi_sso.cookies https://dbweb-a.fnal.gov:8443/ifbeam/app/GUI/</pre>
+</div>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="AUTHORS"><a class="permalink" href="#AUTHORS">AUTHORS</a></h1>
+<p class="Pp">Andrew Norman, Fermilab.</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="SEE_ALSO"><a class="permalink" href="#SEE_ALSO">SEE
+  ALSO</a></h1>
+<p class="Pp"><b>fermi_ifbeam</b>(3), <b>IFBeamClient</b>(3),
+    <b>BeamFolder</b>(3), <b>fermi_ifbeam.analysis</b>(3), <b>ifbeam</b>(1),
+    <b>ifbeam_access</b>(3), <b>fermi-sso-probe</b>(1)</p>
+</section>
+</div>
+<table class="foot">
+  <tr>
+    <td class="foot-date">2026-12-10</td>
+    <td class="foot-os">fermi-ifbeam-accesslib 0.1.0</td>
+  </tr>
+</table>
+</body>
+</html>

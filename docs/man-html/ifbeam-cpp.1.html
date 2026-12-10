@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <style>
+    table.head, table.foot { width: 100%; }
+    td.head-rtitle, td.foot-os { text-align: right; }
+    td.head-vol { text-align: center; }
+    .Nd, .Bf, .Op { display: inline; }
+    .Pa, .Ad { font-style: italic; }
+    .Ms { font-weight: bold; }
+    .Bl-diag > dt { font-weight: bold; }
+    code.Nm, .Fl, .Cm, .Ic, code.In, .Fd, .Fn, .Cd { font-weight: bold;
+      font-family: inherit; }
+  </style>
+  <title>IFBEAM-CPP(1)</title>
+</head>
+<body>
+<table class="head">
+  <tr>
+    <td class="head-ltitle">IFBEAM-CPP(1)</td>
+    <td class="head-vol">User Commands</td>
+    <td class="head-rtitle">IFBEAM-CPP(1)</td>
+  </tr>
+</table>
+<div class="manual-text">
+<section class="Sh">
+<h1 class="Sh" id="NAME"><a class="permalink" href="#NAME">NAME</a></h1>
+<p class="Pp">ifbeam-cpp - query the Fermilab IFBeam data server (C++
+  client)</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="SYNOPSIS"><a class="permalink" href="#SYNOPSIS">SYNOPSIS</a></h1>
+<p class="Pp"><b>ifbeam-cpp</b> [<i>options</i>] <b>var</b> <i>device</i>
+    <i>event</i>
+  <br/>
+  <b>ifbeam-cpp</b> [<i>options</i>] <b>bundle</b> <i>bundle</i>
+  <br/>
+  <b>ifbeam-cpp</b> [<i>options</i>] <b>event</b> <i>event</i>
+  <br/>
+  <b>ifbeam-cpp</b> [<i>options</i>] <b>last</b> <i>event</i></p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="DESCRIPTION"><a class="permalink" href="#DESCRIPTION">DESCRIPTION</a></h1>
+<p class="Pp"><b>ifbeam-cpp</b> reads beam data from the public IFBeam data API
+    (<b>/ifbeam/data</b>) using the <b>ifbeam_access</b>(3) library. No
+    authentication is required. Hosts are tried in order; a host that cannot be
+    reached, or answers 502/503/504, is retried and then skipped.</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="COMMANDS"><a class="permalink" href="#COMMANDS">COMMANDS</a></h1>
+<dl class="Bl-tag">
+  <dt id="var"><a class="permalink" href="#var"><b>var <i>device
+    event</i></b></a></dt>
+  <dd>One device. Without <b>--t0</b>, the sample nearest <b>--t</b> (default:
+      the latest). With <b>--t0</b>, every sample in the interval. Array devices
+      are named with <b>[]</b> (<b>E:HIBTGT[]</b>); <b>E:HIBTGT[3]</b> selects
+      one element.</dd>
+  <dt id="bundle"><a class="permalink" href="#bundle"><b>bundle
+    <i>bundle</i></b></a></dt>
+  <dd>Every device of a bundle: a snapshot, or an interval with
+    <b>--t0</b>.</dd>
+  <dt id="event"><a class="permalink" href="#event"><b>event
+    <i>event</i></b></a></dt>
+  <dd>Every device read on an event at the snapshot nearest <b>--t</b>.</dd>
+  <dt id="last"><a class="permalink" href="#last"><b>last
+    <i>event</i></b></a></dt>
+  <dd>Time of the newest event stored in the database.</dd>
+</dl>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="OPTIONS"><a class="permalink" href="#OPTIONS">OPTIONS</a></h1>
+<dl class="Bl-tag">
+  <dt id="t"><a class="permalink" href="#t"><b>--t</b><i> TIME</i></a></dt>
+  <dd>Single time.</dd>
+  <dt id="t0"><a class="permalink" href="#t0"><b>--t0</b><i> TIME</i><b>, --t1
+    </b><i>TIME</i></a></dt>
+  <dd>Interval; <b>--t1</b> defaults to <b>now</b>.</dd>
+  <dt id="format"><a class="permalink" href="#format"><b>--format</b><i>
+    csv|json</i></a></dt>
+  <dd>Output format (default csv). CSV columns: event, name, clock_ms, time_utc,
+      units, then one column per value.</dd>
+  <dt id="url"><a class="permalink" href="#url"><b>--url</b><i>
+    URL[,URL...]</i></a></dt>
+  <dd>Base URL(s), e.g. <b>https://ifb-data.fnal.gov:8104/ifbeam</b>. Overrides
+      <b>IFBEAM_URL</b>.</dd>
+  <dt id="timeout"><a class="permalink" href="#timeout"><b>--timeout</b><i>
+    SECONDS</i></a></dt>
+  <dd>Per-request timeout (default 60). Overrides <b>IFBEAM_TIMEOUT</b>.</dd>
+  <dt id="chunk"><a class="permalink" href="#chunk"><b>--chunk</b><i>
+    SECONDS</i></a></dt>
+  <dd>Request size for intervals (default 3600 for devices, 300 for
+    bundles).</dd>
+  <dt id="naive"><a class="permalink" href="#naive"><b>--naive-tz</b><i>
+    ZONE</i></a></dt>
+  <dd>Zone of ISO times written without an offset, and of
+      <b>today</b>/<b>yesterday</b>: <b>America/Chicago</b> (default; also
+      <b>US/Central</b>) or <b>UTC</b>. Overrides <b>IFBEAM_NAIVE_TZ</b>.</dd>
+  <dt id="h"><a class="permalink" href="#h"><b>-h</b>, <b>--help</b></a></dt>
+  <dd>Usage summary.</dd>
+  <dt id="V"><a class="permalink" href="#V"><b>-V</b>, <b>--version</b></a></dt>
+  <dd>Version.</dd>
+</dl>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="TIME_FORMATS"><a class="permalink" href="#TIME_FORMATS">TIME
+  FORMATS</a></h1>
+<p class="Pp">Epoch seconds (<b>1796934686.5</b>; values above 1e11 are
+    milliseconds), ISO-8601 with <b>Z</b> or a numeric offset
+    (<b>2026-12-10T14:31:26-06:00</b>), ISO-8601 without an offset
+    (<b>2026-12-10T14:31:26</b>, <b>2026-12-10</b>), read as wall time in the
+    naive zone (<b>--naive-tz</b>, default America/Chicago, the server's own
+    convention), <b>now</b>, <b>today</b> and <b>yesterday</b> (midnight in the
+    naive zone), and relative times <b>-30s</b>, <b>+5m</b>, <b>-2h</b>,
+    <b>-3d</b>, <b>-1w</b>, <b>-1h30m</b>, <b>now-10m</b>. Times are resolved
+    locally and sent as epoch seconds.</p>
+<p class="Pp">America/Chicago follows the US rules (CST -6 h, CDT -5 h; since
+    2007 the second Sunday of March to the first Sunday of November, 1987-2006
+    the first Sunday of April to the last Sunday of October). A wall time
+    skipped in spring takes the standard offset; a wall time repeated in autumn
+    takes its first (daylight) occurrence.</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="ENVIRONMENT"><a class="permalink" href="#ENVIRONMENT">ENVIRONMENT</a></h1>
+<dl class="Bl-tag">
+  <dt id="IFBEAM_URL"><a class="permalink" href="#IFBEAM_URL"><b>IFBEAM_URL</b></a></dt>
+  <dd>Comma-separated base URLs.</dd>
+  <dt id="IFBEAM_TIMEOUT"><a class="permalink" href="#IFBEAM_TIMEOUT"><b>IFBEAM_TIMEOUT</b></a></dt>
+  <dd>Request timeout in seconds.</dd>
+  <dt id="IFBEAM_RETRIES"><a class="permalink" href="#IFBEAM_RETRIES"><b>IFBEAM_RETRIES</b></a></dt>
+  <dd>Extra attempts per host (default 2).</dd>
+  <dt id="IFBEAM_CA_BUNDLE"><a class="permalink" href="#IFBEAM_CA_BUNDLE"><b>IFBEAM_CA_BUNDLE</b></a></dt>
+  <dd>CA certificate file for TLS verification.</dd>
+  <dt id="IFBEAM_NAIVE_TZ"><a class="permalink" href="#IFBEAM_NAIVE_TZ"><b>IFBEAM_NAIVE_TZ</b></a></dt>
+  <dd>Naive time zone: <b>UTC</b>, <b>America/Chicago</b> or <b>US/Central</b>.
+      Any other value is a usage error (exit 2).</dd>
+</dl>
+<p class="Pp">Command-line options override the environment.</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="EXIT_STATUS"><a class="permalink" href="#EXIT_STATUS">EXIT
+  STATUS</a></h1>
+<p class="Pp">0 success; 1 error (network, HTTP, parse); 2 usage error; 3 bundle
+    or object not found.</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="EXAMPLES"><a class="permalink" href="#EXAMPLES">EXAMPLES</a></h1>
+<pre>ifbeam-cpp var E:TOR101 e,a9 --t0 -10m
+ifbeam-cpp var 'E:HIBTGT[3]' e,a9 --t 2026-12-10T20:31:26Z --format json
+ifbeam-cpp var E:TOR101 e,a9 --t 2026-12-10T14:31:26          # Chicago wall time
+ifbeam-cpp var E:TOR101 e,a9 --t0 yesterday --t1 today
+ifbeam-cpp --naive-tz UTC var E:TOR101 e,a9 --t 2026-12-10T20:31:26
+ifbeam-cpp bundle NuMI_Muon --t0 -2m --t1 -1m
+ifbeam-cpp event p,5000
+ifbeam-cpp last e,a9</pre>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="SEE_ALSO"><a class="permalink" href="#SEE_ALSO">SEE
+  ALSO</a></h1>
+<p class="Pp"><b>ifbeam_access</b>(3), <b>ifbeam_c</b>(3), <b>ifbeam</b>(1)</p>
+</section>
+</div>
+<table class="foot">
+  <tr>
+    <td class="foot-date">2026-12-10</td>
+    <td class="foot-os">Fermi-IFBeam-AccessLib 0.1.0</td>
+  </tr>
+</table>
+</body>
+</html>

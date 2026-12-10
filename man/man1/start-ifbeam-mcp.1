@@ -1,0 +1,52 @@
+.TH START-IFBEAM-MCP 1 2026-12-10 "fermi-ifbeam-accesslib 0.1.0" "Fermi\-IFBeam\-AccessLib"
+.SH NAME
+start\-ifbeam\-mcp \- start the IFBeam MCP server as a background HTTP service
+.SH SYNOPSIS
+.B start\-ifbeam\-mcp.sh
+[\fB\-\-port\fR \fIPORT\fR] [\fB\-\-host\fR \fIHOST\fR] [\fB\-\-foreground\fR]
+.SH DESCRIPTION
+Creates or updates the project virtual environment with
+\fBbootstrap.sh \-\-no\-test\fR, then launches
+.PP
+.RS 4
+ifbeam\-mcp \-\-transport streamable\-http \-\-host 127.0.0.1 \-\-port ${IFBEAM_MCP_PORT:\-8765} \-\-pid\-file run/ifbeam\-mcp.pid
+.RE
+.PP
+in the background with output in \fIrun/ifbeam\-mcp.log\fR. If the pid file
+names a live process the script reports it and exits without starting a
+second server. Claude Code normally starts the server itself over stdio;
+this script is for HTTP clients and shared use on one machine.
+.SH OPTIONS
+.TP
+\fB\-\-port\fR \fIPORT\fR
+Listen port (\fB$IFBEAM_MCP_PORT\fR; 8765).
+.TP
+\fB\-\-host\fR \fIHOST\fR
+Listen address (\fB$IFBEAM_MCP_HOST\fR; 127.0.0.1).
+.TP
+\fB\-\-foreground\fR
+Run in the foreground instead of detaching (logs to the terminal).
+.SH FILES
+.TP
+\fIrun/ifbeam\-mcp.pid\fR
+Process id of the running server.
+.TP
+\fIrun/ifbeam\-mcp.log\fR
+Server output.
+.SH EXIT STATUS
+0 when the server was started or is already running; non\-zero when bootstrap or the launch failed.
+.SH EXAMPLES
+Start on another port and follow the log:
+.PP
+.RS 4
+.nf
+\&./start\-ifbeam\-mcp.sh \-\-port 9000
+tail \-f run/ifbeam\-mcp.log
+.fi
+.RE
+.SH AUTHORS
+Andrew Norman, Fermilab.
+.SH SEE ALSO
+.BR stop-ifbeam-mcp (1),
+.BR ifbeam-mcp (1),
+.BR bootstrap (1)

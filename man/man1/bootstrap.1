@@ -1,0 +1,62 @@
+.TH BOOTSTRAP 1 2026-12-10 "fermi-ifbeam-accesslib 0.1.0" "Fermi\-IFBeam\-AccessLib"
+.SH NAME
+bootstrap \- set up the Fermi-IFBeam-AccessLib development environment
+.SH SYNOPSIS
+.B bootstrap.sh
+[\fB\-\-cpp\fR] [\fB\-\-no\-test\fR] [\fB\-\-python\fR \fIPATH\fR]
+.br
+.B bootstrap.ps1
+[\fB\-Cpp\fR] [\fB\-NoTest\fR] [\fB\-Python\fR \fIPATH\fR]
+.SH DESCRIPTION
+Creates the virtual environment \fI./venv\fR (or updates an existing one in
+place), upgrades pip, installs \fIrequirements.txt\fR and
+\fIrequirements\-dev.txt\fR, installs the package in editable mode, and
+installs Fermi\-SSO\-AccessLib from \fI../Fermi\-SSO\-AccessLib\fR when that
+directory exists, otherwise from its git+ssh URL (the \fB[sso]\fR extra).
+With \fB\-\-cpp\fR it also configures and builds the C++ library, the
+\fBifbeam\-cpp\fR tool and the \fBfermi_ifbeam._native\fR module with CMake in
+\fIbuild/\fR and runs ctest. Finally it runs the offline pytest suite.
+\fBbootstrap.sh\fR is for Linux and macOS; \fBbootstrap.ps1\fR for Windows 11 PowerShell.
+It is safe to re\-run.
+.SH OPTIONS
+.TP
+\fB\-\-cpp\fR
+Also build and test the C++ library (needs CMake, a C++17 compiler, libcurl; CppUnit and pybind11 optional).
+.TP
+\fB\-\-no\-test\fR
+Skip the test suites.
+.TP
+\fB\-\-python\fR \fIPATH\fR
+Interpreter used to create the venv (\fB$PYTHON\fR; python3). Python 3.9 or later; the MCP server needs 3.10.
+.SH EXIT STATUS
+0 on success; non\-zero if any step fails.
+.SH EXAMPLES
+Full setup with the C++ library:
+.PP
+.RS 4
+.nf
+\&./bootstrap.sh \-\-cpp
+.fi
+.RE
+.PP
+Windows:
+.PP
+.RS 4
+.nf
+powershell \-ExecutionPolicy Bypass \-File bootstrap.ps1 \-Cpp
+.fi
+.RE
+.PP
+Live tests after bootstrap:
+.PP
+.RS 4
+.nf
+IFBEAM_LIVE=1 ./venv/bin/pytest \-m live
+.fi
+.RE
+.SH AUTHORS
+Andrew Norman, Fermilab.
+.SH SEE ALSO
+.BR ifbeam (1),
+.BR start-ifbeam-mcp (1),
+.BR ifbeam-cpp (1)
