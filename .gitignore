@@ -18,4 +18,4 @@ core/*
 run/
 
 # local data exports
-tor101.csv
+/*.csv
