@@ -16,3 +16,6 @@ core/*
 .DS_Store
 *.sqlite
 run/
+
+# local data exports
+tor101.csv
