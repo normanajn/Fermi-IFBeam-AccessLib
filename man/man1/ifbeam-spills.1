@@ -1,0 +1,123 @@
+.TH IFBEAM-SPILLS 1 "2026-12-10" "fermi-ifbeam-accesslib 0.1.0" "User Commands"
+.SH NAME
+ifbeam-spills \- match DARPA-SpillServer spill timestamps to IFBeam events and look up beam data
+.SH SYNOPSIS
+.B ifbeam-spills
+.RB { info | calibrate | match }
+.I dump
+.RB [ \-\-token\-file
+.IR file " | " \-\-allow\-shifted ]
+.RI [ options ]
+.br
+.B ifbeam spills
+.RI ...
+.SH DESCRIPTION
+Reads a
+.B darpa-spill-dump
+file (CSV or JSON) of NOvA TDU accelerator-event timestamps, pairs each record
+with the IFBeam event it belongs to, and joins IFBeam data to every matched
+spill.
+.PP
+Each spill type has a rule in
+.I config/spillmatch.yaml
+giving its IFBeam event, the expected offset (IFBeam clock minus TDU time) and
+a tolerance. Calibrated defaults: NUMI to e,a9 at 0 ms, BNB_TCLK to e,1d at
+\-35.41 ms, ACCEL_ONE_HZ_TCLK to e,8f at 0 ms. Nearest-time matching is wrong
+for BNB, whose pulses are 66.7 ms apart; the offset is applied first and only
+IFBeam events within the tolerance are accepted, one per TDU record. Every run
+re-fits the offset by aligning pulse-train starts and warns on drift.
+.PP
+A dts1-shifted dump (darpa-spill-shift) is restored exactly with its token,
+whose fingerprint must match the file. Without a token it is refused unless
+.B \-\-allow\-shifted
+is given.
+.SH ACTIONS
+.TP
+.B info
+Time span, counts per spill type and TDU source, shift state.
+.TP
+.B calibrate
+Fit the offset of each configured type and compare with the configuration.
+Exit 1 when a drift exceeds drift_warn_ms.
+.TP
+.B match
+Pair spills with IFBeam events; print one row per TDU record with the matched
+IFBeam clock, residual and status (matched, unmatched, conflict), plus joined
+device values.
+.SH OPTIONS
+.TP
+.BI \-\-token\-file " file"
+dts1 token for a shifted dump (mode 600). Also
+.BR $DARPA_SPILL_SHIFT_TOKEN ,
+.BR $DARPA_SPILL_SHIFT_TOKEN_FILE .
+Never read from YAML.
+.TP
+.B \-\-allow\-shifted
+Use a shifted dump without its token; tolerances grow by the shift cut (150 us).
+.TP
+.BI \-\-spill\-config " file"
+Matching rules (default
+.IR config/spillmatch.yaml ;
+.BR $IFBEAM_SPILL_CONFIG ).
+.TP
+.BI \-\-types " list"
+Comma list of spill types (default: every type with a rule).
+.TP
+.BI \-\-source " name"
+TDU source to use, repeatable (default: all).
+.TP
+.BI \-\-offset " TYPE=MS"
+Override a rule's offset; repeatable.
+.TP
+.BI \-\-tolerance " TYPE=MS"
+Override a rule's tolerance; repeatable.
+.TP
+.B \-\-use\-fitted
+Use the offset fitted from this dump instead of the configured one.
+.TP
+.BI \-\-status " s"
+Only rows with status matched, unmatched or conflict.
+.TP
+.BI \-\-report " file"
+Write the per-type summary (counts, offsets, residual statistics, warnings) as JSON.
+.TP
+.BI \-\-device " name"
+Device to join to every matched spill, repeatable; array elements allowed (E:HP121[3]).
+.TP
+.B \-\-defaults
+Also join each rule's default devices (NuMI E:TOR101, E:TORTGT; BNB E:TOR860, E:TOR875).
+.TP
+.BI \-\-bundle " name"
+Join every device of a bundle.
+.TP
+.B \-\-snapshot
+Join the full event snapshot of each spill (at most max_snapshots spills).
+.PP
+The common options of
+.BR ifbeam (1)
+apply:
+.BR \-\-url ", " \-\-timeout ", " \-\-config ", " \-\-cache ", " \-f " table|csv|json|jsonl, "
+.BR \-o ", " \-\-tz ", " \-\-max\-rows .
+Settings resolve as command line > environment > .env > config file > defaults.
+.SH EXIT STATUS
+0 every selected type matched at least one spill; 1 nothing matched or a
+calibration drift warning; 2 usage error, unreadable dump, missing or wrong
+token; 4 server error.
+.SH FILES
+.TP
+.I config/spillmatch.yaml
+Matching rules and calibrated offsets.
+.SH EXAMPLES
+.nf
+ifbeam-spills info nd-all-2026-12-10T01-0600.shifted.csv --allow-shifted
+ifbeam-spills calibrate nd-all.shifted.json --token-file dts1-2026-12.token
+ifbeam-spills match nd-numi-2026-12-10T01-0600.csv --defaults -f table
+ifbeam-spills match nd-all.shifted.json --token-file dts1-2026-12.token \e
+    --defaults --device E:TRTGTD -o matched.csv --report summary.json
+ifbeam-spills match nd-booster.json --types BNB_TCLK --bundle BNBShortTerm -f jsonl
+.fi
+.SH SEE ALSO
+.BR ifbeam (1),
+.BR ifbeam-mcp (1),
+.BR IFBeamClient (3);
+docs/SPILLS.md for the measurements behind the defaults.

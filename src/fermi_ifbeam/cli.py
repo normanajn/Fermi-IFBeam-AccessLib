@@ -501,7 +501,105 @@ def _add_diag(sub):
     p.set_defaults(func=cmd_diag)
 
 
-_ADDERS = {"var": _add_var, "bundle": _add_bundle, "event": _add_event, "status": _add_status,
+def _kv_floats(items, what):
+    out = {}
+    for it in items or []:
+        name, sep, val = it.partition("=")
+        if not sep:
+            raise ValueError(f"{what} must be TYPE=MS, got {it!r}")
+        out[name.strip()] = float(val)
+    return out
+
+
+def cmd_spills(args) -> int:
+    from .spills import SpillMatcher, load_spill_config, read_spill_dump, write_records
+    s = _settings(args)
+    from .client import IFBeamClient
+    cfg = load_spill_config(args.spill_config)
+    dump = read_spill_dump(args.dump, token_file=args.token_file, allow_shifted=args.allow_shifted)
+    for w in dump.warnings:
+        print(f"warning: {w}", file=sys.stderr)
+    out = Out(args, s)
+    try:
+        if args.action == "info":
+            info = dump.summary()
+            if out.fmt in ("table", "csv"):
+                out.records(info.pop("by_type_source"), ["spill_type_name", "source", "count"])
+                for k, v in info.items():
+                    print(f"# {k}: {v}", file=sys.stderr)
+            else:
+                out.obj(info)
+            return EXIT_OK
+        sm = SpillMatcher(IFBeamClient(s), cfg)
+        types = args.types.split(",") if args.types else None
+        if args.action == "calibrate":
+            fits = sm.calibrate(dump, types, args.source)
+            out.records(list(fits.values()),
+                        ["spill_type_name", "event", "configured_ms", "fitted_ms", "drift_ms",
+                         "drift_warning", "trains", "paired", "mode_fraction", "spread_ms",
+                         "tdu_events", "ifbeam_events"] if out.fmt in ("table", "csv") else None)
+            return EXIT_NODATA if any(f.get("drift_warning") for f in fits.values()) else EXIT_OK
+        res = sm.match(dump, types, args.source, devices=args.device, bundle=args.bundle,
+                       snapshot=args.snapshot, use_fitted=args.use_fitted,
+                       offsets=_kv_floats(args.offset, "--offset"),
+                       tolerances=_kv_floats(args.tolerance, "--tolerance"),
+                       default_devices=args.defaults)
+        for w in res.warnings:
+            print(f"warning: {w}", file=sys.stderr)
+        if args.report:
+            with open(args.report, "w") as fh:
+                json.dump(res.report(), fh, indent=1, default=str)
+        recs = res.records(out.tz, args.status)
+        if out.fmt == "table":
+            keep = ["tdu_time", "spill_type_name", "ifbeam_event", "ifbeam_time", "residual_ms",
+                    "status"] + [k for k in (recs[0] if recs else {}) if ":" in k][:4]
+            out.table([{k: r.get(k) for k in keep} for r in recs[: args.max_rows or len(recs)]], keep)
+            for name, sm_ in res.summary.items():
+                print(f"# {name}: {sm_['matched']}/{sm_['tdu_events']} matched, "
+                      f"{sm_['unmatched']} unmatched, {sm_['conflict']} conflict, "
+                      f"{sm_['ifbeam_unpaired']} IFBeam events without TDU record, offset "
+                      f"{sm_['offset_ms']} ms (fitted {sm_['fitted_ms']}), residual "
+                      f"{sm_.get('residual_mean_ms')} +- {sm_.get('residual_sd_ms')} ms", file=sys.stderr)
+        else:
+            write_records(recs, out.fh, out.fmt)
+        if not res.summary:
+            return EXIT_NODATA
+        return EXIT_OK if all(v["matched"] for v in res.summary.values()) else EXIT_NODATA
+    finally:
+        out.close()
+
+
+def _add_spills(sub):
+    p = sub("spills", help="match DARPA-SpillServer spill timestamps to IFBeam and look up beam data",
+            description="Match NOvA TDU spill timestamps (darpa-spill-dump CSV/JSON, optionally "
+                        "dts1-shifted) to IFBeam events and join IFBeam data to each spill.")
+    p.add_argument("action", choices=("info", "calibrate", "match"),
+                   help="info: summarise the dump; calibrate: fit offsets; match: pair and look up")
+    p.add_argument("dump", help="darpa-spill-dump file (.csv or .json)")
+    g = p.add_argument_group("shifted dumps")
+    g.add_argument("--token-file", help="dts1 token file for a shifted dump "
+                                        "($DARPA_SPILL_SHIFT_TOKEN_FILE; or $DARPA_SPILL_SHIFT_TOKEN)")
+    g.add_argument("--allow-shifted", action="store_true",
+                   help="use a shifted dump without its token (times keep up to the cut, 150 us, of blur)")
+    m = p.add_argument_group("matching")
+    m.add_argument("--spill-config", help="matching rules ($IFBEAM_SPILL_CONFIG; config/spillmatch.yaml)")
+    m.add_argument("--types", help="comma list of spill types (default: every type with a rule)")
+    m.add_argument("--source", action="append", help="TDU source(s) to use (default: all)")
+    m.add_argument("--offset", action="append", metavar="TYPE=MS", help="override a rule's offset")
+    m.add_argument("--tolerance", action="append", metavar="TYPE=MS", help="override a rule's tolerance")
+    m.add_argument("--use-fitted", action="store_true", help="use the offset fitted from this dump")
+    m.add_argument("--status", choices=("matched", "unmatched", "conflict"), help="only these rows")
+    m.add_argument("--report", metavar="FILE", help="write the match summary (JSON) here")
+    l = p.add_argument_group("data lookup")
+    l.add_argument("--device", action="append", help="device to join to each spill (repeatable; E:HP121[3] ok)")
+    l.add_argument("--defaults", action="store_true", help="add each rule's default devices (toroids)")
+    l.add_argument("--bundle", help="join every device of this bundle")
+    l.add_argument("--snapshot", action="store_true", help="join the full event snapshot (max_snapshots spills)")
+    _common(p)
+    p.set_defaults(func=cmd_spills)
+
+
+_ADDERS = {"spills": _add_spills, "var": _add_var, "bundle": _add_bundle, "event": _add_event, "status": _add_status,
            "catalog": _add_catalog, "cache": _add_cache, "diag": _add_diag}
 
 
@@ -549,6 +647,11 @@ def _join_time_values(argv: Sequence[str]) -> List[str]:
     return out
 
 
+def _spill_error():
+    from .spills import SpillError
+    return SpillError
+
+
 def run(argv: Optional[Sequence[str]] = None, only: Optional[str] = None) -> int:
     parser = build_parser(only)
     argv = _join_time_values(list(sys.argv[1:] if argv is None else argv))
@@ -560,6 +663,9 @@ def run(argv: Optional[Sequence[str]] = None, only: Optional[str] = None) -> int
     except SSOError as exc:
         print(f"SSO error: {exc}", file=sys.stderr)
         return EXIT_SSO
+    except _spill_error() as exc:
+        print(f"spill error: {exc}", file=sys.stderr)
+        return EXIT_USAGE
     except (ConnectionFailed, HTTPError) as exc:
         print(f"server error: {exc}", file=sys.stderr)
         return EXIT_SERVER
@@ -597,6 +703,10 @@ def main_status() -> None:
 
 def main_catalog() -> None:
     sys.exit(run(only="catalog"))
+
+
+def main_spills() -> None:
+    sys.exit(run(only="spills"))
 
 
 def main_diag() -> None:

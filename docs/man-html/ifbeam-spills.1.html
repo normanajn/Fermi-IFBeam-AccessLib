@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <style>
+    table.head, table.foot { width: 100%; }
+    td.head-rtitle, td.foot-os { text-align: right; }
+    td.head-vol { text-align: center; }
+    .Nd, .Bf, .Op { display: inline; }
+    .Pa, .Ad { font-style: italic; }
+    .Ms { font-weight: bold; }
+    .Bl-diag > dt { font-weight: bold; }
+    code.Nm, .Fl, .Cm, .Ic, code.In, .Fd, .Fn, .Cd { font-weight: bold;
+      font-family: inherit; }
+  </style>
+  <title>IFBEAM-SPILLS(1)</title>
+</head>
+<body>
+<table class="head">
+  <tr>
+    <td class="head-ltitle">IFBEAM-SPILLS(1)</td>
+    <td class="head-vol">User Commands</td>
+    <td class="head-rtitle">IFBEAM-SPILLS(1)</td>
+  </tr>
+</table>
+<div class="manual-text">
+<section class="Sh">
+<h1 class="Sh" id="NAME"><a class="permalink" href="#NAME">NAME</a></h1>
+<p class="Pp">ifbeam-spills - match DARPA-SpillServer spill timestamps to IFBeam
+    events and look up beam data</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="SYNOPSIS"><a class="permalink" href="#SYNOPSIS">SYNOPSIS</a></h1>
+<p class="Pp"><b>ifbeam-spills</b> {<b>info</b>|<b>calibrate</b>|<b>match</b>}
+    <i>dump</i> [<b>--token-file</b> <i>file</i> | <i>--allow-shifted</i>]
+    [<i>options</i>]
+  <br/>
+  <b>ifbeam spills</b> ...</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="DESCRIPTION"><a class="permalink" href="#DESCRIPTION">DESCRIPTION</a></h1>
+<p class="Pp">Reads a <b>darpa-spill-dump</b> file (CSV or JSON) of NOvA TDU
+    accelerator-event timestamps, pairs each record with the IFBeam event it
+    belongs to, and joins IFBeam data to every matched spill.</p>
+<p class="Pp">Each spill type has a rule in <i>config/spillmatch.yaml</i> giving
+    its IFBeam event, the expected offset (IFBeam clock minus TDU time) and a
+    tolerance. Calibrated defaults: NUMI to e,a9 at 0 ms, BNB_TCLK to e,1d at
+    -35.41 ms, ACCEL_ONE_HZ_TCLK to e,8f at 0 ms. Nearest-time matching is wrong
+    for BNB, whose pulses are 66.7 ms apart; the offset is applied first and
+    only IFBeam events within the tolerance are accepted, one per TDU record.
+    Every run re-fits the offset by aligning pulse-train starts and warns on
+    drift.</p>
+<p class="Pp">A dts1-shifted dump (darpa-spill-shift) is restored exactly with
+    its token, whose fingerprint must match the file. Without a token it is
+    refused unless <b>--allow-shifted</b> is given.</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="ACTIONS"><a class="permalink" href="#ACTIONS">ACTIONS</a></h1>
+<dl class="Bl-tag">
+  <dt id="info"><a class="permalink" href="#info"><b>info</b></a></dt>
+  <dd>Time span, counts per spill type and TDU source, shift state.</dd>
+  <dt id="calibrate"><a class="permalink" href="#calibrate"><b>calibrate</b></a></dt>
+  <dd>Fit the offset of each configured type and compare with the configuration.
+      Exit 1 when a drift exceeds drift_warn_ms.</dd>
+  <dt id="match"><a class="permalink" href="#match"><b>match</b></a></dt>
+  <dd>Pair spills with IFBeam events; print one row per TDU record with the
+      matched IFBeam clock, residual and status (matched, unmatched, conflict),
+      plus joined device values.</dd>
+</dl>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="OPTIONS"><a class="permalink" href="#OPTIONS">OPTIONS</a></h1>
+<dl class="Bl-tag">
+  <dt id="token"><a class="permalink" href="#token"><b>--token-file</b><i>
+    file</i></a></dt>
+  <dd>dts1 token for a shifted dump (mode 600). Also
+      <b>$DARPA_SPILL_SHIFT_TOKEN</b>, <b>$DARPA_SPILL_SHIFT_TOKEN_FILE</b>.
+      Never read from YAML.</dd>
+  <dt id="allow"><a class="permalink" href="#allow"><b>--allow-shifted</b></a></dt>
+  <dd>Use a shifted dump without its token; tolerances grow by the shift cut
+      (150 us).</dd>
+  <dt id="spill"><a class="permalink" href="#spill"><b>--spill-config</b><i>
+    file</i></a></dt>
+  <dd>Matching rules (default <i>config/spillmatch.yaml</i>;
+      <b>$IFBEAM_SPILL_CONFIG</b>).</dd>
+  <dt id="types"><a class="permalink" href="#types"><b>--types</b><i>
+    list</i></a></dt>
+  <dd>Comma list of spill types (default: every type with a rule).</dd>
+  <dt id="source"><a class="permalink" href="#source"><b>--source</b><i>
+    name</i></a></dt>
+  <dd>TDU source to use, repeatable (default: all).</dd>
+  <dt id="offset"><a class="permalink" href="#offset"><b>--offset</b><i>
+    TYPE=MS</i></a></dt>
+  <dd>Override a rule's offset; repeatable.</dd>
+  <dt id="tolerance"><a class="permalink" href="#tolerance"><b>--tolerance</b><i>
+    TYPE=MS</i></a></dt>
+  <dd>Override a rule's tolerance; repeatable.</dd>
+  <dt id="use"><a class="permalink" href="#use"><b>--use-fitted</b></a></dt>
+  <dd>Use the offset fitted from this dump instead of the configured one.</dd>
+  <dt id="status"><a class="permalink" href="#status"><b>--status</b><i>
+    s</i></a></dt>
+  <dd>Only rows with status matched, unmatched or conflict.</dd>
+  <dt id="report"><a class="permalink" href="#report"><b>--report</b><i>
+    file</i></a></dt>
+  <dd>Write the per-type summary (counts, offsets, residual statistics,
+      warnings) as JSON.</dd>
+  <dt id="device"><a class="permalink" href="#device"><b>--device</b><i>
+    name</i></a></dt>
+  <dd>Device to join to every matched spill, repeatable; array elements allowed
+      (E:HP121[3]).</dd>
+  <dt id="defaults"><a class="permalink" href="#defaults"><b>--defaults</b></a></dt>
+  <dd>Also join each rule's default devices (NuMI E:TOR101, E:TORTGT; BNB
+      E:TOR860, E:TOR875).</dd>
+  <dt id="bundle"><a class="permalink" href="#bundle"><b>--bundle</b><i>
+    name</i></a></dt>
+  <dd>Join every device of a bundle.</dd>
+  <dt id="snapshot"><a class="permalink" href="#snapshot"><b>--snapshot</b></a></dt>
+  <dd>Join the full event snapshot of each spill (at most max_snapshots
+    spills).</dd>
+</dl>
+<p class="Pp">The common options of <b>ifbeam</b>(1) apply: <b>--url</b>,
+    <b>--timeout</b>, <b>--config</b>, <b>--cache</b>, <b>-f</b>
+    table|csv|json|jsonl, <b>-o</b>, <b>--tz</b>, <b>--max-rows</b>. Settings
+    resolve as command line &gt; environment &gt; .env &gt; config file &gt;
+    defaults.</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="EXIT_STATUS"><a class="permalink" href="#EXIT_STATUS">EXIT
+  STATUS</a></h1>
+<p class="Pp">0 every selected type matched at least one spill; 1 nothing
+    matched or a calibration drift warning; 2 usage error, unreadable dump,
+    missing or wrong token; 4 server error.</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="FILES"><a class="permalink" href="#FILES">FILES</a></h1>
+<dl class="Bl-tag">
+  <dt id="config/spillmatch.yaml"><a class="permalink" href="#config/spillmatch.yaml"><i>config/spillmatch.yaml</i></a></dt>
+  <dd>Matching rules and calibrated offsets.</dd>
+</dl>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="EXAMPLES"><a class="permalink" href="#EXAMPLES">EXAMPLES</a></h1>
+<pre>ifbeam-spills info nd-all-2026-12-10T01-0600.shifted.csv --allow-shifted
+ifbeam-spills calibrate nd-all.shifted.json --token-file dts1-2026-12.token
+ifbeam-spills match nd-numi-2026-12-10T01-0600.csv --defaults -f table
+ifbeam-spills match nd-all.shifted.json --token-file dts1-2026-12.token \
+<br/>
+    --defaults --device E:TRTGTD -o matched.csv --report summary.json
+ifbeam-spills match nd-booster.json --types BNB_TCLK --bundle BNBShortTerm -f jsonl</pre>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="SEE_ALSO"><a class="permalink" href="#SEE_ALSO">SEE
+  ALSO</a></h1>
+<p class="Pp"><b>ifbeam</b>(1), <b>ifbeam-mcp</b>(1), <b>IFBeamClient</b>(3);
+    docs/SPILLS.md for the measurements behind the defaults.</p>
+</section>
+</div>
+<table class="foot">
+  <tr>
+    <td class="foot-date">2026-12-10</td>
+    <td class="foot-os">fermi-ifbeam-accesslib 0.1.0</td>
+  </tr>
+</table>
+</body>
+</html>

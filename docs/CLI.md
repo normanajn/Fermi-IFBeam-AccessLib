@@ -10,6 +10,7 @@ Each has a man page (`man -M man ifbeam-var`).
 | `ifbeam event` | `ifbeam-event` | event snapshot, device list, newest event time |
 | `ifbeam status` | `ifbeam-status` | collector health, heartbeats, replication, data quality |
 | `ifbeam catalog` | `ifbeam-catalog` | bundle catalogue, bundle history, event list (SSO) |
+| `ifbeam spills` | `ifbeam-spills` | match DARPA-SpillServer spill dumps to IFBeam, look up data per spill ([SPILLS.md](SPILLS.md)) |
 | `ifbeam cache` | — | cache statistics / clear |
 | `ifbeam diag` | `ifbeam-diag` | resolved settings with sources, host reachability, SSO check, time parsing |
 | — | `ifbeam-mcp` | MCP server ([MCP.md](MCP.md)) |

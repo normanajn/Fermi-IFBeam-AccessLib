@@ -56,6 +56,25 @@ else
         || echo "WARNING: SSO library not installed; catalogue commands will be unavailable" >&2
 fi
 
+# Spill matching: restoring dts1-shifted DARPA dumps uses darpa_spillserver.shift
+# (needs nova-time-decoder). Only that module is used, so the SpillServer is
+# installed without its web-server dependencies.
+if [ -f "$here/../nova-time-decoder/pyproject.toml" ] || [ -f "$here/../nova-time-decoder/setup.py" ]; then
+    echo "installing nova-time-decoder from ../nova-time-decoder"
+    "$vpy" -m pip install --quiet -e "$here/../nova-time-decoder"
+else
+    "$vpy" -m pip install --quiet "git+ssh://git@github.com/normanajn/nova-time-decoder.git" \
+        || echo "NOTE: nova-time-decoder not installed; shifted spill dumps need a token decoder" >&2
+fi
+darpa="$here/../../novadaq/DARPA-SpillServer"
+if [ -f "$darpa/pyproject.toml" ]; then
+    echo "installing DARPA-SpillServer shift module from $darpa (--no-deps)"
+    "$vpy" -m pip install --quiet --no-deps -e "$darpa"
+else
+    "$vpy" -m pip install --quiet --no-deps "git+ssh://git@github.com/NovaDAQ/DARPA-SpillServer.git" \
+        || echo "NOTE: DARPA-SpillServer not installed; shifted spill dumps cannot be restored" >&2
+fi
+
 case "$pyver" in
     3.9) echo "NOTE: the MCP server needs Python >= 3.10; ifbeam-mcp is unavailable in this venv" ;;
 esac

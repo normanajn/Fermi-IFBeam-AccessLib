@@ -86,7 +86,7 @@ def test_server_registers_read_only_tools(tools):
     listed = asyncio.run(server.list_tools())
     names = {t.name for t in listed}
     assert {"ifbeam_get_series", "ifbeam_collector_status", "ifbeam_list_bundles"} <= names
-    assert len(names) == 17
+    assert len(names) == 20
     for t in listed:
         ann = t.annotations
         ro = getattr(ann, "read_only_hint", None)

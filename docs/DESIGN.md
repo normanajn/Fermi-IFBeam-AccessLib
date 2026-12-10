@@ -64,6 +64,18 @@ chunk so large bundle intervals do not have to fit in memory.
 | D20 | No Boost and no OpenMP in the C++ library | The library is I/O-bound with one request in flight; there is nothing to parallelise. The CLI's few options don't justify a Boost dependency on Windows (see CPP.md). |
 | D21 | Default host `ifb-data.fnal.gov:8104`, then `dbdata3vm:9443`, then `dbweb-a:8443` | This is the alias the legacy clients use; the other two are the hosts the app itself references. |
 
+## Spill matching decisions
+
+| # | Decision | Reason |
+|---|---|---|
+| D22 | Per-type offset then a tolerance window, never nearest-neighbour | BNB offset (-35.41 ms) exceeds half the 66.7 ms pulse spacing; nearest-neighbour picked the wrong pulse 75 % of the time. |
+| D23 | Offsets in config/spillmatch.yaml, re-fitted every run by train-start alignment, warn beyond 1 ms | User decision; the 35.41 ms origin is unknown, so it is an empirical calibration to be watched. |
+| D24 | Restore shifted dumps with darpa_spillserver.shift itself (installed --no-deps) | Same algorithm as the producer (HMAC-SHA256 + AS241 with exact-decimal fallback); no second implementation to drift. Exact on 30,812 rows. |
+| D25 | Token only from file/env, fingerprint must match, never in YAML or MCP arguments | Follows darpa-spill-shift; a wrong token would otherwise silently shift times. |
+| D26 | One-to-one pairing per source; unmatched, conflict and IFBeam-unpaired reported | Makes capture gaps (TDU 96.7 % of BNB pulses) visible instead of silently mis-pairing. |
+| D27 | Lookups fetch each device/bundle once over the span and join on the matched clock within 25 ms | One request per device instead of per spill; 25 ms is below half the BNB spacing. |
+| D28 | test-data/ and *.token git-ignored; unit tests use synthetic timing and a generated token | Unshifted spill times and tokens are sensitive. |
+
 ## Configuration hierarchy
 
 Command line > environment (`IFBEAM_*`, plus the `FERMI_SSO_*`/`FERMI_USER`

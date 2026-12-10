@@ -1,0 +1,35 @@
+# Matching DARPA-SpillServer (NOvA TDU) spill timestamps to IFBeam events.
+# Offsets are IFBeam clock minus TDU time, measured 2026-12-10 (docs/SPILLS.md).
+# The dts1 shift token is a secret and is never read from this file: use
+# --token-file, $DARPA_SPILL_SHIFT_TOKEN or $DARPA_SPILL_SHIFT_TOKEN_FILE.
+spillmatch:
+  sources: null            # TDU sources to use; null = all (NUMI/BNB_TCLK/$8F come from ppc-01)
+  drift_warn_ms: 1.0       # warn when the offset fitted from the data differs by more than this
+  train_gap_s: 0.2         # gap separating pulse trains, used by the offset fit
+  fit_window_s: 0.5        # search half-width when pairing train starts
+  max_snapshots: 200       # cap on per-spill event snapshots (--snapshot)
+  rules:
+    NUMI:                  # $A9 NuMI spill; residual sigma 0.29 ms = IFBeam's 1 ms rounding
+      event: "e,a9"
+      offset_ms: 0.0
+      tolerance_ms: 2.0
+      reference_device: "E:TOR101"
+      join_tolerance_ms: 25
+      default_devices: ["E:TOR101", "E:TORTGT"]
+      description: NuMI spill ($A9)
+    BNB_TCLK:              # $1D BNB pulse; TDU stamps it 35.41 ms after IFBeam (sigma 0.32 ms).
+      event: "e,1d"        # Pulses are 66.7 ms apart: tolerance must stay well below 33 ms.
+      offset_ms: -35.41
+      tolerance_ms: 20.0
+      reference_device: "E:TOR860"
+      join_tolerance_ms: 25
+      default_devices: ["E:TOR860", "E:TOR875"]
+      description: Booster Neutrino Beam pulse ($1D)
+    ACCEL_ONE_HZ_TCLK:     # $8F 1 Hz clock event
+      event: "e,8f"
+      offset_ms: 0.0
+      tolerance_ms: 2.0
+      reference_device: "E:BTHP01"
+      join_tolerance_ms: 25
+      default_devices: []
+      description: 1 Hz accelerator clock event ($8F)

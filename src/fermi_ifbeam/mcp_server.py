@@ -46,6 +46,10 @@ or ifbeam_series_stats, and output_file for complete data.
 Device lists: ifbeam_list_event_devices(event). Bundle catalogue tools
 (ifbeam_list_bundles, ifbeam_get_bundle_definition, ifbeam_bundle_history,
 ifbeam_list_events) need a Fermilab SSO cookie jar; the data tools do not.
+Spill matching: ifbeam_spill_dump_info, ifbeam_calibrate_spills and
+ifbeam_match_spills read darpa-spill-dump files (NOvA TDU timestamps) and
+pair each spill with its IFBeam event. Shifted dumps need a token FILE path;
+never ask for or pass the token text.
 All tools are read only.
 """
 
@@ -218,6 +222,51 @@ class IFBeamTools:
             live, source = list(known), f"static table (SSO unavailable: {exc})"
         return {"source": source,
                 "events": [{"event": e, **known.get(e, {"description": "not documented"})} for e in live]}
+
+    # ------------------------------------------------------- spill matching
+    def _dump(self, path, token_file, allow_shifted):
+        from .spills import read_spill_dump
+        return read_spill_dump(os.path.expanduser(path), token_file=token_file,
+                               allow_shifted=allow_shifted)
+
+    def _spill_matcher(self):
+        from .spills import SpillMatcher, load_spill_config
+        return SpillMatcher(self.client, load_spill_config())
+
+    def spill_dump_info(self, path: str, token_file: Optional[str] = None,
+                        allow_shifted: bool = False) -> Dict[str, Any]:
+        return self._dump(path, token_file, allow_shifted).summary()
+
+    def calibrate_spills(self, path: str, token_file: Optional[str] = None,
+                         allow_shifted: bool = False, types: Optional[List[str]] = None) -> Dict[str, Any]:
+        d = self._dump(path, token_file, allow_shifted)
+        return {"shift_state": d.shift_state, "fits": self._spill_matcher().calibrate(d, types)}
+
+    def match_spills(self, path: str, token_file: Optional[str] = None, allow_shifted: bool = False,
+                     types: Optional[List[str]] = None, devices: Optional[List[str]] = None,
+                     default_devices: bool = False, bundle: Optional[str] = None,
+                     snapshot: bool = False, use_fitted: bool = False,
+                     max_rows: Optional[int] = None, output_file: Optional[str] = None) -> Dict[str, Any]:
+        from .spills import write_records
+        d = self._dump(path, token_file, allow_shifted)
+        res = self._spill_matcher().match(d, types, devices=devices, bundle=bundle, snapshot=snapshot,
+                                          use_fitted=use_fitted, default_devices=default_devices)
+        out = res.report()
+        recs = res.records(self.tz)
+        out["total_rows"] = len(recs)
+        if output_file:
+            path_out = os.path.abspath(os.path.expanduser(output_file))
+            fmt = "json" if path_out.endswith(".json") else "jsonl" if path_out.endswith(".jsonl") else "csv"
+            write_records(recs, path_out, fmt)
+            out["output_file"] = path_out
+            return out
+        limit = max_rows or self.settings.mcp_max_rows
+        if len(recs) > limit:
+            step = -(-len(recs) // limit)
+            out["note"] = (f"{len(recs)} rows thinned to every {step}th; use output_file for all rows")
+            recs = recs[::step]
+        out["rows"] = recs
+        return out
 
     def parse_time(self, time_text: str) -> Dict[str, Any]:
         t = parse_time(time_text, naive_tz=self.settings.naive_tz)
@@ -401,6 +450,39 @@ def build_server(tools: Optional[IFBeamTools] = None):
         """Known events with descriptions (live list needs SSO; falls back
         to the static table)."""
         return guard(tools.list_events)
+
+    @tool
+    def ifbeam_spill_dump_info(path: str, token_file: Optional[str] = None,
+                               allow_shifted: bool = False) -> dict:
+        """Summarise a darpa-spill-dump file (NOvA TDU spill timestamps, CSV or
+        JSON): time span, counts per spill type and TDU source, and whether it
+        is dts1-shifted. A shifted file needs token_file (a path; never pass
+        the token itself) or allow_shifted=true."""
+        return guard(lambda: tools.spill_dump_info(path, token_file, allow_shifted))
+
+    @tool
+    def ifbeam_calibrate_spills(path: str, token_file: Optional[str] = None,
+                                allow_shifted: bool = False, types: Optional[List[str]] = None) -> dict:
+        """Fit the IFBeam-minus-TDU time offset per spill type from a dump
+        (NUMI->e,a9 ~0 ms, BNB_TCLK->e,1d ~-35.41 ms, ACCEL_ONE_HZ_TCLK->e,8f
+        ~0 ms) and compare with the configured values (drift_warning)."""
+        return guard(lambda: tools.calibrate_spills(path, token_file, allow_shifted, types))
+
+    @tool
+    def ifbeam_match_spills(path: str, token_file: Optional[str] = None, allow_shifted: bool = False,
+                            types: Optional[List[str]] = None, devices: Optional[List[str]] = None,
+                            default_devices: bool = False, bundle: Optional[str] = None,
+                            snapshot: bool = False, use_fitted: bool = False,
+                            max_rows: Optional[int] = None, output_file: Optional[str] = None) -> dict:
+        """Match each TDU spill in a darpa-spill-dump file to its IFBeam event
+        (calibrated offset + tolerance, one-to-one) and join IFBeam data:
+        devices (e.g. ['E:TOR101','E:HP121[3]']), default_devices (the
+        beam's toroids), a bundle, or full event snapshots. Returns per-type
+        match statistics and rows (thinned to max_rows); output_file
+        (.csv/.json/.jsonl) writes every row."""
+        return guard(lambda: tools.match_spills(path, token_file, allow_shifted, types, devices,
+                                                default_devices, bundle, snapshot, use_fitted,
+                                                max_rows, output_file))
 
     @tool
     def ifbeam_parse_time(time_text: str) -> dict:

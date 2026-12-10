@@ -19,3 +19,7 @@ run/
 
 # local data exports
 /*.csv
+
+# DARPA spill dumps and shift tokens (unshifted times and secrets)
+test-data/
+*.token

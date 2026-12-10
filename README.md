@@ -15,7 +15,10 @@ ProtoDUNE.
 * **Command-line tools**: `ifbeam`, `ifbeam-var`, `ifbeam-bundle`,
   `ifbeam-event`, `ifbeam-status`, `ifbeam-catalog`, `ifbeam-diag`,
   `ifbeam-cpp`.
-* **MCP server** `ifbeam-mcp` with 17 read-only tools, and Claude Code
+* **Spill matching** (`ifbeam spills`): pairs NOvA DARPA-SpillServer (TDU/GPS)
+  spill timestamps, including dts1-shifted dumps, with IFBeam events and joins
+  beam data to every spill ([docs/SPILLS.md](docs/SPILLS.md)).
+* **MCP server** `ifbeam-mcp` with 20 read-only tools, and Claude Code
   skills in `.claude/skills/`.
 * **Documentation**: the server's [REST API reference](docs/API.md) (verified
   against the live service), man pages for every tool and API, and
@@ -76,6 +79,7 @@ every resolved value and where it came from.
 | [docs/CLI.md](docs/CLI.md) | command-line tools |
 | [docs/PYTHON_API.md](docs/PYTHON_API.md) | Python library |
 | [docs/CPP.md](docs/CPP.md) | C++ and C library, `_native` module |
+| [docs/SPILLS.md](docs/SPILLS.md) | matching DARPA-SpillServer spill timestamps to IFBeam |
 | [docs/MCP.md](docs/MCP.md) | MCP server, Claude Code setup, skills |
 | [docs/DESIGN.md](docs/DESIGN.md) | architecture and design decisions |
 | [docs/TESTING.md](docs/TESTING.md) | test suites, compatibility and test matrices |

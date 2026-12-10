@@ -26,6 +26,9 @@ scripts/build-cpp.sh [--live]          # C++ build + ctest in build/
   (all times resolved locally to epoch; naive ISO = America/Chicago).
 - `catalog.py` IFBeamCatalog over `requests_fermi_sso.FermiSSOSession` (cookie jar default).
 - `beamfolder.py` legacy BeamFolder/BeamFolderScanner semantics + CamelCase aliases.
+- `spills.py` DARPA-SpillServer dump reader (dts1 restore via darpa_spillserver.shift),
+  offset fit (train-start alignment), one-to-one matcher, data joins; rules in
+  config/spillmatch.yaml (NUMI 0 ms, BNB_TCLK -35.41 ms, $8F 0 ms). docs/SPILLS.md.
 - `cli.py` all CLI entry points; `mcp_server.py` IFBeamTools (SDK-independent) + server.
 - `src/cpp`, `src/include/ifbeam`: C++ Client (libcurl, injectable transport), parsers,
   timeutil (US Central DST rules), BeamFolder, C API, `python/native_module.cpp` → `_native`.
@@ -50,4 +53,5 @@ mcp: {max_rows: 2000}
 - `IFBEAM_LIVE=1 [IFBEAM_SSO=1] venv/bin/pytest -m live` against the server.
 - `(cd build && ctest)`; `IFBEAM_LIVE=1 ctest -L live`.
 - New server behaviour: record a fixture, add it to docs/API.md, test both languages.
-- Never read or print ~/.fermi_sso.cookies or ~/.fermi_sso.env.
+- Never read or print ~/.fermi_sso.cookies, ~/.fermi_sso.env or dts1 *.token files.
+- test-data/ (DARPA dumps, unshifted times) and *.token are git-ignored; keep it so.

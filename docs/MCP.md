@@ -1,6 +1,6 @@
 # MCP server (`ifbeam-mcp`)
 
-A read-only Model Context Protocol server over the same library. Every tool
+A read-only Model Context Protocol server (20 tools) over the same library. Every tool
 carries `readOnlyHint: true`; nothing can change server state.
 
 ## Registration (project scope)
@@ -50,6 +50,9 @@ venv/bin/ifbeam-mcp --transport streamable-http --host 127.0.0.1 --port 8765
 | `ifbeam_get_bundle_definition` | name | SSO |
 | `ifbeam_bundle_history` | name | SSO |
 | `ifbeam_list_events` | | SSO, falls back to the static table |
+| `ifbeam_spill_dump_info` | path, token_file?, allow_shifted? | darpa-spill-dump summary |
+| `ifbeam_calibrate_spills` | path, token_file?, allow_shifted?, types? | fitted vs configured offsets |
+| `ifbeam_match_spills` | path, token_file?, allow_shifted?, types?, devices?, default_devices?, bundle?, snapshot?, use_fitted?, max_rows?, output_file? | per-spill IFBeam match + data ([SPILLS.md](SPILLS.md)) |
 | `ifbeam_parse_time` | time_text | shows epoch/UTC/Chicago |
 | `ifbeam_current_context` | | version, settings, host reachability |
 
