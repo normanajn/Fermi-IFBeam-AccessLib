@@ -1,0 +1,120 @@
+.TH IFBEAM-CPP 1 "2026-12-10" "Fermi-IFBeam-AccessLib 0.1.0" "User Commands"
+.SH NAME
+ifbeam-cpp \- query the Fermilab IFBeam data server (C++ client)
+.SH SYNOPSIS
+.B ifbeam-cpp
+[\fIoptions\fR] \fBvar\fR \fIdevice\fR \fIevent\fR
+.br
+.B ifbeam-cpp
+[\fIoptions\fR] \fBbundle\fR \fIbundle\fR
+.br
+.B ifbeam-cpp
+[\fIoptions\fR] \fBevent\fR \fIevent\fR
+.br
+.B ifbeam-cpp
+[\fIoptions\fR] \fBlast\fR \fIevent\fR
+.SH DESCRIPTION
+.B ifbeam-cpp
+reads beam data from the public IFBeam data API
+(\fB/ifbeam/data\fR) using the \fBifbeam_access\fR(3) library. No
+authentication is required. Hosts are tried in order; a host that cannot be
+reached, or answers 502/503/504, is retried and then skipped.
+.SH COMMANDS
+.TP
+.B var \fIdevice event\fR
+One device. Without \fB\-\-t0\fR, the sample nearest \fB\-\-t\fR (default: the
+latest). With \fB\-\-t0\fR, every sample in the interval. Array devices are
+named with \fB[]\fR (\fBE:HIBTGT[]\fR); \fBE:HIBTGT[3]\fR selects one element.
+.TP
+.B bundle \fIbundle\fR
+Every device of a bundle: a snapshot, or an interval with \fB\-\-t0\fR.
+.TP
+.B event \fIevent\fR
+Every device read on an event at the snapshot nearest \fB\-\-t\fR.
+.TP
+.B last \fIevent\fR
+Time of the newest event stored in the database.
+.SH OPTIONS
+.TP
+.BI \-\-t " TIME"
+Single time.
+.TP
+.BI \-\-t0 " TIME" ", \-\-t1 " TIME
+Interval; \fB\-\-t1\fR defaults to \fBnow\fR.
+.TP
+.BI \-\-format " csv|json"
+Output format (default csv). CSV columns: event, name, clock_ms, time_utc,
+units, then one column per value.
+.TP
+.BI \-\-url " URL[,URL...]"
+Base URL(s), e.g. \fBhttps://ifb-data.fnal.gov:8104/ifbeam\fR. Overrides
+\fBIFBEAM_URL\fR.
+.TP
+.BI \-\-timeout " SECONDS"
+Per-request timeout (default 60). Overrides \fBIFBEAM_TIMEOUT\fR.
+.TP
+.BI \-\-chunk " SECONDS"
+Request size for intervals (default 3600 for devices, 300 for bundles).
+.TP
+.BI \-\-naive\-tz " ZONE"
+Zone of ISO times written without an offset, and of \fBtoday\fR/\fByesterday\fR:
+\fBAmerica/Chicago\fR (default; also \fBUS/Central\fR) or \fBUTC\fR.
+Overrides \fBIFBEAM_NAIVE_TZ\fR.
+.TP
+.BR \-h ", " \-\-help
+Usage summary.
+.TP
+.BR \-V ", " \-\-version
+Version.
+.SH TIME FORMATS
+Epoch seconds (\fB1796934686.5\fR; values above 1e11 are milliseconds),
+ISO-8601 with \fBZ\fR or a numeric offset (\fB2026\-12\-10T14:31:26\-06:00\fR),
+ISO-8601 without an offset (\fB2026\-12\-10T14:31:26\fR, \fB2026\-12\-10\fR),
+read as wall time in the naive zone (\fB\-\-naive\-tz\fR, default
+America/Chicago, the server's own convention),
+\fBnow\fR, \fBtoday\fR and \fByesterday\fR (midnight in the naive zone), and
+relative times \fB\-30s\fR, \fB+5m\fR, \fB\-2h\fR, \fB\-3d\fR, \fB\-1w\fR,
+\fB\-1h30m\fR, \fBnow\-10m\fR. Times are resolved locally and sent as epoch
+seconds.
+.PP
+America/Chicago follows the US rules (CST \-6 h, CDT \-5 h; since 2007 the
+second Sunday of March to the first Sunday of November, 1987\-2006 the first
+Sunday of April to the last Sunday of October). A wall time skipped in spring
+takes the standard offset; a wall time repeated in autumn takes its first
+(daylight) occurrence.
+.SH ENVIRONMENT
+.TP
+.B IFBEAM_URL
+Comma-separated base URLs.
+.TP
+.B IFBEAM_TIMEOUT
+Request timeout in seconds.
+.TP
+.B IFBEAM_RETRIES
+Extra attempts per host (default 2).
+.TP
+.B IFBEAM_CA_BUNDLE
+CA certificate file for TLS verification.
+.TP
+.B IFBEAM_NAIVE_TZ
+Naive time zone: \fBUTC\fR, \fBAmerica/Chicago\fR or \fBUS/Central\fR. Any
+other value is a usage error (exit 2).
+.PP
+Command-line options override the environment.
+.SH EXIT STATUS
+0 success; 1 error (network, HTTP, parse); 2 usage error; 3 bundle or object not found.
+.SH EXAMPLES
+.nf
+ifbeam-cpp var E:TOR101 e,a9 \-\-t0 \-10m
+ifbeam-cpp var 'E:HIBTGT[3]' e,a9 \-\-t 2026\-12\-10T20:31:26Z \-\-format json
+ifbeam-cpp var E:TOR101 e,a9 \-\-t 2026\-12\-10T14:31:26          # Chicago wall time
+ifbeam-cpp var E:TOR101 e,a9 \-\-t0 yesterday \-\-t1 today
+ifbeam-cpp \-\-naive\-tz UTC var E:TOR101 e,a9 \-\-t 2026\-12\-10T20:31:26
+ifbeam-cpp bundle NuMI_Muon \-\-t0 \-2m \-\-t1 \-1m
+ifbeam-cpp event p,5000
+ifbeam-cpp last e,a9
+.fi
+.SH SEE ALSO
+.BR ifbeam_access (3),
+.BR ifbeam_c (3),
+.BR ifbeam (1)

@@ -1,0 +1,3191 @@
+<!DOCTYPE HTML>
+
+<html>
+
+<head>
+
+<title>IFBeam Data Server</title>
+
+<style type="text/css">
+/*
+    * {
+       margin: 3px;
+       padding: 0;
+    }
+*/
+    body, p, td, th {
+        font-family: arial, verdana, sans;
+        font-size: 10pt;
+        }
+
+    table {
+        border-collapse: collapse;
+        }
+
+    .formatting td, .formatting th {
+        border: 0;
+        }
+
+    td, th {
+        padding: 4px;
+        border: 1px solid #DDD;
+    }
+
+    th {
+        color: gray;
+        background-color: #FAFAFA;
+        }
+
+    td {
+        b-ackground-color: #FFFFFF;
+        }
+
+    .formatting td, .formatting th {
+        border: 0;
+        }
+
+    .comment {
+        color: gray;
+        font-style: italic;
+        }
+
+    .form th {
+        text-align: right;
+        background-color: white;
+        }
+
+    .form td, .form th {
+        padding:3px;
+        border: 0;
+        height: 30px;
+        }
+
+    p.please_wait {
+        color: gray;
+        padding:50px;
+        }
+
+    .datatable th {
+        text-align: right
+        }
+
+    .gray {
+        color: gray
+        }
+
+    p.message {
+        color: red
+        }
+
+    .datatable td {
+        font-family: Courier;
+        text-align: right;
+        border: 0;
+        }
+
+    div.headline {
+        margin-top:10px;
+        margin-bottom:10px;
+        border-bottom: 1px gray solid;
+        font-size: 10pt;
+        font-weight: bold;
+        }
+
+    .alert {
+        background-color: #FAA;
+        }
+
+    table.formatting td, table.formatting th {
+        border: 0;
+        padding: 0px;
+        margin: 0;
+        }
+
+    td.separator {
+        border:0;
+        height: 10px;
+        }
+
+    a.button {
+            text-decoration: none;
+            font-weight:bold;
+            padding:2px;
+            }
+
+
+</style>
+
+<!-- <link rel="stylesheet" href="/ifbeam/static/normalize.css"/> -->
+<!-- <link rel="stylesheet" href="/ifbeam/static/CSS3.css"/>  -->
+<!-- UIkit CSS
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/uikit/3.0.0-rc.20/css/uikit.min.css" />
+-->
+<!-- UIkit JS
+<script src="https://cdnjs.cloudflare.com/ajax/libs/uikit/3.0.0-rc.20/js/uikit.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/uikit/3.0.0-rc.20/js/uikit-icons.min.js"></script>
+-->
+
+
+<script type="text/javascript" src="/ifbeam/static/utils.js"></script>
+
+<script type="text/javascript">
+
+    var alterArray = Array();
+    function colorCB(id)
+    {
+      if (id in alterArray) {
+        goWhite(id);
+        delete alterArray[id];
+      }
+      else {
+        goYellow(id);
+        alterArray[id] = document.getElementById("cb"+id).checked;
+      }
+    }
+
+    function confirmChange()
+    {
+      var msg = "WARNING\n\nThe collectors listed below will be stopped or started as shown:\n\n";
+      var nodeMsg = ""
+      for (host in alterArray)
+      {
+        var parts = host.split(":");
+        var state = "STARTED"
+        if (alterArray[host] == false)
+          state = "STOPPED"
+        nodeMsg += parts[1] + " " + parts[2] + " " + state +"\n"
+      }
+      if (nodeMsg == "") {
+        alert("You have not changed any collector's running state!");
+        return false;
+      }
+      return confirm(msg+nodeMsg);
+    }
+
+    function verifyAlphaNumeric()
+    {
+      var name = document.getElementById('name').value;
+      if ( /[^a-zA-Z0-9_\.]/.test( name ) ) {
+        alert("Invalid character in bundle name.  Valid characters: A-Z, a-z, 0-9, _, .");
+        document.getElementById('name').focus();
+      }
+    }
+
+</script>
+
+
+
+</head>
+
+
+<body >
+
+
+<h1>IF Beam Data Server</h1>
+<table width=100% class=formatting>
+    <style scoped="">
+        body {
+            font-family: sans-serif;
+        }
+        a {
+            color: grey;
+            font-weight: bold;
+        }
+        a:link {
+            /* color: brown;        */
+            text-decoration: none;
+        }
+        a:visited {
+            text-decoration: none;
+        }
+        a:hover {
+            text-decoration: underline;
+        }
+        a:active {
+            text-decoration: underline;
+        }
+        table {
+            box-shadow: 3px 3px 18px #DDD;
+        }
+    </style>
+    <tr>
+        <td style="padding: 1em 1em 1em 1em;">
+            <a href="/ifbeam/app/">Home</a>&nbsp;|&nbsp;
+            
+            <a href="/ifbeam/app/data_access">Data Access</a>&nbsp;|&nbsp;
+            <a href="/ifbeam/app/Browser">Data Browser</a>&nbsp;|&nbsp;
+            <a href="/ifbeam/app/Dash">Dashboard</a>&nbsp;|&nbsp;
+            <a href="/ifbeam/app/event_monitor">Event Monitor</a>&nbsp;|&nbsp;
+            <a href="/ifbeam/app/a9_monitor" target="_blank">A9 Monitor</a>&nbsp;|&nbsp;
+            <a href="/ifbeam/app/../vmon" target="_blank">Device Monitor</a>&nbsp;|&nbsp;
+            <a href="/ifbeam/app/system_status">System Status</a>&nbsp;|&nbsp;
+            <a href="/ifbeam/app/GUI">Bundles</a>&nbsp;|&nbsp;
+            <a href="/ifbeam/app/../bmon/numimon/Display"> NuMi Charts</a>&nbsp;|&nbsp;
+            <a href="/ifbeam/app/../bmon/bnbmon/Display">BNB Charts</a>&nbsp;|&nbsp;
+            <!-- <a href="/ifbeam/app/../bmon/gm2mon/Display">G-2 Charts</a>&nbsp;|&nbsp; -->
+            <a href="/ifbeam/app/AdminGUI">Admins</a>&nbsp;|&nbsp;<span class=gray>Logged in as testuser</span>&nbsp;<a href="/ifbeam/app/logout">logout</a>
+        </td>
+        <td align="right">
+    </tr>
+</table>
+
+
+<h3>Bundles</h3>
+
+
+
+<table>
+  <tr>
+    
+    <th>Create Bundle</th>
+    
+    <th>View History</th>
+  </tr>
+  <tr>
+    
+    <td>
+      <form action="./create_bundle" method="POST">
+        Group:&nbsp;<select required name="group">
+                      <option value=""></option>
+                    
+                      <option value="NOvA">NOvA</option>
+                    
+                      <option value="NuMI">NuMI</option>
+                    
+                      <option value="DUNE">DUNE</option>
+                    
+                      <option value="Emphatic">Emphatic</option>
+                    
+                      <option value="Gm2">Gm2</option>
+                    
+                      <option value="MCenter">MCenter</option>
+                    
+                      <option value="Minerva">Minerva</option>
+                    
+                      <option value="Minos">Minos</option>
+                    
+                      <option value="NobleDetector">NobleDetector</option>
+                    
+                      <option value="NOvA">NOvA</option>
+                    
+                      <option value="NuMI">NuMI</option>
+                    
+                      <option value="root">root</option>
+                    
+                      <option value="SBND">SBND</option>
+                    
+                      <option value="uBooNe">uBooNe</option>
+                    
+                      <option value="MCenter">MCenter</option>
+                    
+                      <option value="Emphatic">Emphatic</option>
+                    
+                    </select>
+        Bundle Name:&nbsp;<input required type="text" name="name" id="name" onblur="verifyAlphaNumeric();">
+            <input type="submit" value="Create">
+        <br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+        &nbsp;&nbsp;&nbsp;
+        Copy From (optional):
+        <select name="copiedname">
+          <option value=""></option>
+        
+          <option value="DUNE_CERN_DATA">DUNE_CERN_DATA</option>
+        
+          <option value="DUNE_CERN_JUL2025">DUNE_CERN_JUL2025</option>
+        
+          <option value="DUNE_CERN_JUN2024">DUNE_CERN_JUN2024</option>
+        
+          <option value="DUNE_CERN_JUN2024_ANALYSIS">DUNE_CERN_JUN2024_ANALYSIS</option>
+        
+          <option value="DUNE_CERN_MINIMUM">DUNE_CERN_MINIMUM</option>
+        
+          <option value="DUNE_CERN_NORTH">DUNE_CERN_NORTH</option>
+        
+          <option value="DUNE_CERN_SEP2018">DUNE_CERN_SEP2018</option>
+        
+          <option value="DUNE_CERN_SEP2018_ANALYSIS">DUNE_CERN_SEP2018_ANALYSIS</option>
+        
+          <option value="DUNE_CERN_SEP2018_AUX">DUNE_CERN_SEP2018_AUX</option>
+        
+          <option value="DUNE_CERN_SEP2018_PROF">DUNE_CERN_SEP2018_PROF</option>
+        
+          <option value="DUNE_CERN_SEP2018_TIMBER">DUNE_CERN_SEP2018_TIMBER</option>
+        
+          <option value="DUNE_CERN_SEP2018_TOF">DUNE_CERN_SEP2018_TOF</option>
+        
+          <option value="mvi_DUNE_CERN_SEP2018">mvi_DUNE_CERN_SEP2018</option>
+        
+          <option value="Emphatic_TB_read">Emphatic_TB_read</option>
+        
+          <option value="gm2_ics">gm2_ics</option>
+        
+          <option value="gm2_no_ics">gm2_no_ics</option>
+        
+          <option value="emphatic_testbeam">emphatic_testbeam</option>
+        
+          <option value="MCenter_EndSpill">MCenter_EndSpill</option>
+        
+          <option value="MCenter_MidSpill">MCenter_MidSpill</option>
+        
+          <option value="MCenter_MidSpill_35">MCenter_MidSpill_35</option>
+        
+          <option value="NobleDetectorGasAnalyzer">NobleDetectorGasAnalyzer</option>
+        
+          <option value="fore30">fore30</option>
+        
+          <option value="MC7_BeamScalars_Postspill">MC7_BeamScalars_Postspill</option>
+        
+          <option value="MC7_BeamScalars_Prespill">MC7_BeamScalars_Prespill</option>
+        
+          <option value="A9_Monitoring">A9_Monitoring</option>
+        
+          <option value="A9_presence">A9_presence</option>
+        
+          <option value="NuMI_all">NuMI_all</option>
+        
+          <option value="NuMI_all_old">NuMI_all_old</option>
+        
+          <option value="NuMI_Monitoring">NuMI_Monitoring</option>
+        
+          <option value="NuMI_Muon">NuMI_Muon</option>
+        
+          <option value="NuMI_Muon_all">NuMI_Muon_all</option>
+        
+          <option value="NuMI_Physics">NuMI_Physics</option>
+        
+          <option value="NuMI_Physics_1Hz">NuMI_Physics_1Hz</option>
+        
+          <option value="NuMI_Physics_A9">NuMI_Physics_A9</option>
+        
+          <option value="Weather">Weather</option>
+        
+          <option value="abc">abc</option>
+        
+          <option value="bpms">bpms</option>
+        
+          <option value="collect.gm2">collect.gm2</option>
+        
+          <option value="collect.gm2LongTerm">collect.gm2LongTerm</option>
+        
+          <option value="DUNE_MC">DUNE_MC</option>
+        
+          <option value="e34_TB2_minerva">e34_TB2_minerva</option>
+        
+          <option value="e35_TB2_minerva">e35_TB2_minerva</option>
+        
+          <option value="e36_TB2_minerva">e36_TB2_minerva</option>
+        
+          <option value="five_min_TB2_minerva">five_min_TB2_minerva</option>
+        
+          <option value="ivm_test">ivm_test</option>
+        
+          <option value="one_min_TB2_minerva">one_min_TB2_minerva</option>
+        
+          <option value="sets_client_TB2_minerva">sets_client_TB2_minerva</option>
+        
+          <option value="SBND_MFTU">SBND_MFTU</option>
+        
+          <option value="wfbtest">wfbtest</option>
+        
+          <option value="BNBAlignment">BNBAlignment</option>
+        
+          <option value="BNB_BPM_settings">BNB_BPM_settings</option>
+        
+          <option value="BNBBPMTOR">BNBBPMTOR</option>
+        
+          <option value="BNB_monitor">BNB_monitor</option>
+        
+          <option value="BNBMultiWire">BNBMultiWire</option>
+        
+          <option value="BNBMWRDS">BNBMWRDS</option>
+        
+          <option value="BNBMWRMS">BNBMWRMS</option>
+        
+          <option value="BNBShortTerm">BNBShortTerm</option>
+        
+          <option value="BNBShortTerm_read">BNBShortTerm_read</option>
+        
+          <option value="BoosterNeutrinoBeam">BoosterNeutrinoBeam</option>
+        
+          <option value="BoosterNeutrinoBeam_read">BoosterNeutrinoBeam_read</option>
+        
+          <option value="BoosterNeutrinoBeam_read_expanded">BoosterNeutrinoBeam_read_expanded</option>
+        
+          <option value="LArTFTimers">LArTFTimers</option>
+        
+          <option value="MBTest">MBTest</option>
+        
+          <option value="external.DUNE_CERN_2018">external.DUNE_CERN_2018</option>
+        
+          <option value="external.DUNE_CERN_2024">external.DUNE_CERN_2024</option>
+        
+          <option value="external.DUNE_CERN_2025">external.DUNE_CERN_2025</option>
+        
+          <option value="Emphatic_TB">Emphatic_TB</option>
+        
+          <option value="MC7_Scalars_Postspill">MC7_Scalars_Postspill</option>
+        
+          <option value="MC7_Scalars_Prespill">MC7_Scalars_Prespill</option>
+        
+          <option value="collect.A9_Monitoring">collect.A9_Monitoring</option>
+        
+          <option value="collect.BNBShortTerm">collect.BNBShortTerm</option>
+        
+          <option value="collect.BoosterNeutrinoBeam">collect.BoosterNeutrinoBeam</option>
+        
+          <option value="collect.DUNE_Muon_Test">collect.DUNE_Muon_Test</option>
+        
+          <option value="collect.gm2_ics">collect.gm2_ics</option>
+        
+          <option value="collect.gm2_no_ics">collect.gm2_no_ics</option>
+        
+          <option value="collect.Helium">collect.Helium</option>
+        
+          <option value="collect.mboone">collect.mboone</option>
+        
+          <option value="collect.NobleDetector">collect.NobleDetector</option>
+        
+          <option value="collect.NuMI_Monitoring">collect.NuMI_Monitoring</option>
+        
+          <option value="collect.NuMI_Monitoring_8F">collect.NuMI_Monitoring_8F</option>
+        
+          <option value="collect.NuMI_Physics">collect.NuMI_Physics</option>
+        
+          <option value="collect.NuMI_Physics_1Hz">collect.NuMI_Physics_1Hz</option>
+        
+          <option value="collector.LArIAT_Monitoring">collector.LArIAT_Monitoring</option>
+        
+          <option value="collector.LArTFTimers">collector.LArTFTimers</option>
+        
+          <option value="collector.MCenter_EndSpill">collector.MCenter_EndSpill</option>
+        
+          <option value="collector.MCenter_MidSpill">collector.MCenter_MidSpill</option>
+        
+          <option value="collect.Weather">collect.Weather</option>
+        
+          <option value="collect.SBND_MFTU">collect.SBND_MFTU</option>
+        
+        </select>
+      </form>
+    </td>
+    
+    <td valign="top">
+      <form action="./bundle_history" method="POST">
+         Bundle Name:&nbsp;<input type="text" name="name"><input type="submit" value="History">
+      </form>
+    </td>
+  </tr>
+</table>
+
+<br>
+
+
+<form action="./delete_bundles" method="POST">
+  <table>
+    
+  
+    
+      <thead>
+        <th>Bundle Name</th>
+        <th>Event</th>
+        <th>Device Count</th>
+        <th>Last Update</th>
+        <th>Group</th>
+        <th>Collectable</th>
+        
+      </thead>
+    
+    <tr rowspan="1">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:DUNE_CERN_DATA">&nbsp;<a href="./edit_bundle?b=DUNE_CERN_DATA">DUNE_CERN_DATA</a>
+    
+    </td>
+    <td>z,pdune</td>
+    <td align="center"><a href="./edit_bundle?b=DUNE_CERN_DATA">168</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=DUNE_CERN_DATA">vittone&nbsp;11/06/2017</a>
+        
+    </td>
+    <td>DUNE</td>
+    <td>no</td>
+    
+    </tr>
+  
+    
+    <tr rowspan="1">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:DUNE_CERN_JUL2025">&nbsp;<a href="./edit_bundle?b=DUNE_CERN_JUL2025">DUNE_CERN_JUL2025</a>
+    
+    </td>
+    <td>z,pdune</td>
+    <td align="center"><a href="./edit_bundle?b=DUNE_CERN_JUL2025">359</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=DUNE_CERN_JUL2025">podstvkv&nbsp;07/17/2025</a>
+        
+    </td>
+    <td>DUNE</td>
+    <td>no</td>
+    
+    </tr>
+  
+    
+    <tr rowspan="1">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:DUNE_CERN_JUN2024">&nbsp;<a href="./edit_bundle?b=DUNE_CERN_JUN2024">DUNE_CERN_JUN2024</a>
+    
+    </td>
+    <td>z,pdune</td>
+    <td align="center"><a href="./edit_bundle?b=DUNE_CERN_JUN2024">304</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=DUNE_CERN_JUN2024">podstvkv&nbsp;06/28/2024</a>
+        
+    </td>
+    <td>DUNE</td>
+    <td>no</td>
+    
+    </tr>
+  
+    
+    <tr rowspan="1">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:DUNE_CERN_JUN2024_ANALYSIS">&nbsp;<a href="./edit_bundle?b=DUNE_CERN_JUN2024_ANALYSIS">DUNE_CERN_JUN2024_ANALYSIS</a>
+    
+    </td>
+    <td>z,pdune</td>
+    <td align="center"><a href="./edit_bundle?b=DUNE_CERN_JUN2024_ANALYSIS">43</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=DUNE_CERN_JUN2024_ANALYSIS">podstvkv&nbsp;06/28/2024</a>
+        
+    </td>
+    <td>DUNE</td>
+    <td>no</td>
+    
+    </tr>
+  
+    
+    <tr rowspan="1">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:DUNE_CERN_MINIMUM">&nbsp;<a href="./edit_bundle?b=DUNE_CERN_MINIMUM">DUNE_CERN_MINIMUM</a>
+    
+    </td>
+    <td>z,pdune</td>
+    <td align="center"><a href="./edit_bundle?b=DUNE_CERN_MINIMUM">88</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=DUNE_CERN_MINIMUM">podstvkv&nbsp;06/15/2026</a>
+        
+    </td>
+    <td>DUNE</td>
+    <td>no</td>
+    
+    </tr>
+  
+    
+    <tr rowspan="1">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:DUNE_CERN_NORTH">&nbsp;<a href="./edit_bundle?b=DUNE_CERN_NORTH">DUNE_CERN_NORTH</a>
+    
+    </td>
+    <td>z,pdune</td>
+    <td align="center"><a href="./edit_bundle?b=DUNE_CERN_NORTH">104</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=DUNE_CERN_NORTH">podstvkv&nbsp;07/18/2018</a>
+        
+    </td>
+    <td>DUNE</td>
+    <td>no</td>
+    
+    </tr>
+  
+    
+    <tr rowspan="1">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:DUNE_CERN_SEP2018">&nbsp;<a href="./edit_bundle?b=DUNE_CERN_SEP2018">DUNE_CERN_SEP2018</a>
+    
+    </td>
+    <td>z,pdune</td>
+    <td align="center"><a href="./edit_bundle?b=DUNE_CERN_SEP2018">304</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=DUNE_CERN_SEP2018">podstvkv&nbsp;02/11/2019</a>
+        
+    </td>
+    <td>DUNE</td>
+    <td>no</td>
+    
+    </tr>
+  
+    
+    <tr rowspan="1">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:DUNE_CERN_SEP2018_ANALYSIS">&nbsp;<a href="./edit_bundle?b=DUNE_CERN_SEP2018_ANALYSIS">DUNE_CERN_SEP2018_ANALYSIS</a>
+    
+    </td>
+    <td>z,pdune</td>
+    <td align="center"><a href="./edit_bundle?b=DUNE_CERN_SEP2018_ANALYSIS">43</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=DUNE_CERN_SEP2018_ANALYSIS">podstvkv&nbsp;12/09/2020</a>
+        
+    </td>
+    <td>DUNE</td>
+    <td>no</td>
+    
+    </tr>
+  
+    
+    <tr rowspan="1">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:DUNE_CERN_SEP2018_AUX">&nbsp;<a href="./edit_bundle?b=DUNE_CERN_SEP2018_AUX">DUNE_CERN_SEP2018_AUX</a>
+    
+    </td>
+    <td>z,pdune</td>
+    <td align="center"><a href="./edit_bundle?b=DUNE_CERN_SEP2018_AUX">93</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=DUNE_CERN_SEP2018_AUX">vittone&nbsp;11/01/2018</a>
+        
+    </td>
+    <td>DUNE</td>
+    <td>no</td>
+    
+    </tr>
+  
+    
+    <tr rowspan="1">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:DUNE_CERN_SEP2018_PROF">&nbsp;<a href="./edit_bundle?b=DUNE_CERN_SEP2018_PROF">DUNE_CERN_SEP2018_PROF</a>
+    
+    </td>
+    <td>z,pdune</td>
+    <td align="center"><a href="./edit_bundle?b=DUNE_CERN_SEP2018_PROF">176</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=DUNE_CERN_SEP2018_PROF">vittone&nbsp;11/01/2018</a>
+        
+    </td>
+    <td>DUNE</td>
+    <td>no</td>
+    
+    </tr>
+  
+    
+    <tr rowspan="1">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:DUNE_CERN_SEP2018_TIMBER">&nbsp;<a href="./edit_bundle?b=DUNE_CERN_SEP2018_TIMBER">DUNE_CERN_SEP2018_TIMBER</a>
+    
+    </td>
+    <td>z,pdune</td>
+    <td align="center"><a href="./edit_bundle?b=DUNE_CERN_SEP2018_TIMBER">8</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=DUNE_CERN_SEP2018_TIMBER">podstvkv&nbsp;02/13/2019</a>
+        
+    </td>
+    <td>DUNE</td>
+    <td>no</td>
+    
+    </tr>
+  
+    
+    <tr rowspan="1">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:DUNE_CERN_SEP2018_TOF">&nbsp;<a href="./edit_bundle?b=DUNE_CERN_SEP2018_TOF">DUNE_CERN_SEP2018_TOF</a>
+    
+    </td>
+    <td>z,pdune</td>
+    <td align="center"><a href="./edit_bundle?b=DUNE_CERN_SEP2018_TOF">35</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=DUNE_CERN_SEP2018_TOF">vittone&nbsp;11/01/2018</a>
+        
+    </td>
+    <td>DUNE</td>
+    <td>no</td>
+    
+    </tr>
+  
+    
+    <tr rowspan="1">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:mvi_DUNE_CERN_SEP2018">&nbsp;<a href="./edit_bundle?b=mvi_DUNE_CERN_SEP2018">mvi_DUNE_CERN_SEP2018</a>
+    
+    </td>
+    <td>z,pdune</td>
+    <td align="center"><a href="./edit_bundle?b=mvi_DUNE_CERN_SEP2018">304</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=mvi_DUNE_CERN_SEP2018">vittone&nbsp;11/01/2018</a>
+        
+    </td>
+    <td>DUNE</td>
+    <td>no</td>
+    
+    </tr>
+  
+    
+    <tr rowspan="1">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:Emphatic_TB_read">&nbsp;<a href="./edit_bundle?b=Emphatic_TB_read">Emphatic_TB_read</a>
+    
+    </td>
+    <td>e,36</td>
+    <td align="center"><a href="./edit_bundle?b=Emphatic_TB_read">18</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=Emphatic_TB_read">podstvkv&nbsp;08/26/2022</a>
+        
+    </td>
+    <td>Emphatic</td>
+    <td>no</td>
+    
+    </tr>
+  
+    
+    <tr rowspan="1">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:gm2_ics">&nbsp;<a href="./edit_bundle?b=gm2_ics">gm2_ics</a>
+    
+    </td>
+    <td>e,86</td>
+    <td align="center"><a href="./edit_bundle?b=gm2_ics">5</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=gm2_ics">vittone&nbsp;06/30/2017</a>
+        
+    </td>
+    <td>Gm2</td>
+    <td>no</td>
+    
+    </tr>
+  
+    
+    <tr rowspan="1">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:gm2_no_ics">&nbsp;<a href="./edit_bundle?b=gm2_no_ics">gm2_no_ics</a>
+    
+    </td>
+    <td>e,86</td>
+    <td align="center"><a href="./edit_bundle?b=gm2_no_ics">17</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=gm2_no_ics">gohn&nbsp;06/30/2017</a>
+        
+    </td>
+    <td>Gm2</td>
+    <td>no</td>
+    
+    </tr>
+  
+    
+    <tr rowspan="1">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:emphatic_testbeam">&nbsp;<a href="./edit_bundle?b=emphatic_testbeam">emphatic_testbeam</a>
+    
+    </td>
+    <td>e,36,e,500</td>
+    <td align="center"><a href="./edit_bundle?b=emphatic_testbeam">146</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=emphatic_testbeam">testuser&nbsp;02/02/2022</a>
+        
+    </td>
+    <td>MCenter</td>
+    <td>no</td>
+    
+    </tr>
+  
+    
+    <tr rowspan="1">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:MCenter_EndSpill">&nbsp;<a href="./edit_bundle?b=MCenter_EndSpill">MCenter_EndSpill</a>
+    
+    </td>
+    <td>e,36</td>
+    <td align="center"><a href="./edit_bundle?b=MCenter_EndSpill">177</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=MCenter_EndSpill">testuser&nbsp;06/08/2021</a>
+        
+    </td>
+    <td>MCenter</td>
+    <td>no</td>
+    
+    </tr>
+  
+    
+    <tr rowspan="1">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:MCenter_MidSpill">&nbsp;<a href="./edit_bundle?b=MCenter_MidSpill">MCenter_MidSpill</a>
+    
+    </td>
+    <td>e,00,e,4000</td>
+    <td align="center"><a href="./edit_bundle?b=MCenter_MidSpill">185</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=MCenter_MidSpill">testuser&nbsp;06/08/2021</a>
+        
+    </td>
+    <td>MCenter</td>
+    <td>no</td>
+    
+    </tr>
+  
+    
+    <tr rowspan="1">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:MCenter_MidSpill_35">&nbsp;<a href="./edit_bundle?b=MCenter_MidSpill_35">MCenter_MidSpill_35</a>
+    
+    </td>
+    <td>e,35</td>
+    <td align="center"><a href="./edit_bundle?b=MCenter_MidSpill_35">185</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=MCenter_MidSpill_35">testuser&nbsp;06/08/2021</a>
+        
+    </td>
+    <td>MCenter</td>
+    <td>no</td>
+    
+    </tr>
+  
+    
+    <tr rowspan="1">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:NobleDetectorGasAnalyzer">&nbsp;<a href="./edit_bundle?b=NobleDetectorGasAnalyzer">NobleDetectorGasAnalyzer</a>
+    
+    </td>
+    <td>p,60000</td>
+    <td align="center"><a href="./edit_bundle?b=NobleDetectorGasAnalyzer">12</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=NobleDetectorGasAnalyzer">edniner&nbsp;11/09/2016</a>
+        
+    </td>
+    <td>NobleDetector</td>
+    <td>no</td>
+    
+    </tr>
+  
+    
+    <tr rowspan="1">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:fore30">&nbsp;<a href="./edit_bundle?b=fore30">fore30</a>
+    
+    </td>
+    <td>e,30</td>
+    <td align="center"><a href="./edit_bundle?b=fore30">0</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=fore30">podstvkv&nbsp;08/22/2019</a>
+        
+    </td>
+    <td>NOvA</td>
+    <td>no</td>
+    
+    </tr>
+  
+    
+    <tr rowspan="1">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:MC7_BeamScalars_Postspill">&nbsp;<a href="./edit_bundle?b=MC7_BeamScalars_Postspill">MC7_BeamScalars_Postspill</a>
+    
+    </td>
+    <td>e,30</td>
+    <td align="center"><a href="./edit_bundle?b=MC7_BeamScalars_Postspill">107</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=MC7_BeamScalars_Postspill">testuser&nbsp;06/08/2021</a>
+        
+    </td>
+    <td>NOvA</td>
+    <td>no</td>
+    
+    </tr>
+  
+    
+    <tr rowspan="1">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:MC7_BeamScalars_Prespill">&nbsp;<a href="./edit_bundle?b=MC7_BeamScalars_Prespill">MC7_BeamScalars_Prespill</a>
+    
+    </td>
+    <td>e,36</td>
+    <td align="center"><a href="./edit_bundle?b=MC7_BeamScalars_Prespill">146</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=MC7_BeamScalars_Prespill">testuser&nbsp;06/08/2021</a>
+        
+    </td>
+    <td>NOvA</td>
+    <td>no</td>
+    
+    </tr>
+  
+    
+    <tr rowspan="1">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:A9_Monitoring">&nbsp;<a href="./edit_bundle?b=A9_Monitoring">A9_Monitoring</a>
+    
+    </td>
+    <td>e,8f</td>
+    <td align="center"><a href="./edit_bundle?b=A9_Monitoring">2</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=A9_Monitoring">Unknown&nbsp;10/21/2013</a>
+        
+    </td>
+    <td>NuMI</td>
+    <td>no</td>
+    
+    </tr>
+  
+    
+    <tr rowspan="1">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:A9_presence">&nbsp;<a href="./edit_bundle?b=A9_presence">A9_presence</a>
+    
+    </td>
+    <td>e,a9</td>
+    <td align="center"><a href="./edit_bundle?b=A9_presence">6</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=A9_presence">Unknown&nbsp;08/30/2013</a>
+        
+    </td>
+    <td>NuMI</td>
+    <td>no</td>
+    
+    </tr>
+  
+    
+    <tr rowspan="1">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:NuMI_all">&nbsp;<a href="./edit_bundle?b=NuMI_all">NuMI_all</a>
+    
+    </td>
+    <td>e,a9</td>
+    <td align="center"><a href="./edit_bundle?b=NuMI_all">629</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=NuMI_all">Unknown&nbsp;10/14/2013</a>
+        
+    </td>
+    <td>NuMI</td>
+    <td>no</td>
+    
+    </tr>
+  
+    
+    <tr rowspan="1">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:NuMI_all_old">&nbsp;<a href="./edit_bundle?b=NuMI_all_old">NuMI_all_old</a>
+    
+    </td>
+    <td></td>
+    <td align="center"><a href="./edit_bundle?b=NuMI_all_old">642</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=NuMI_all_old">Unknown&nbsp;09/10/2013</a>
+        
+    </td>
+    <td>NuMI</td>
+    <td>no</td>
+    
+    </tr>
+  
+    
+    <tr rowspan="1">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:NuMI_Monitoring">&nbsp;<a href="./edit_bundle?b=NuMI_Monitoring">NuMI_Monitoring</a>
+    
+    </td>
+    <td>e,a9,e,500</td>
+    <td align="center"><a href="./edit_bundle?b=NuMI_Monitoring">574</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=NuMI_Monitoring">Unknown&nbsp;11/04/2013</a>
+        
+    </td>
+    <td>NuMI</td>
+    <td>no</td>
+    
+    </tr>
+  
+    
+    <tr rowspan="1">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:NuMI_Muon">&nbsp;<a href="./edit_bundle?b=NuMI_Muon">NuMI_Muon</a>
+    
+    </td>
+    <td>e,a9</td>
+    <td align="center"><a href="./edit_bundle?b=NuMI_Muon">20</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=NuMI_Muon">goodenou&nbsp;03/09/2015</a>
+        
+    </td>
+    <td>NuMI</td>
+    <td>no</td>
+    
+    </tr>
+  
+    
+    <tr rowspan="1">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:NuMI_Muon_all">&nbsp;<a href="./edit_bundle?b=NuMI_Muon_all">NuMI_Muon_all</a>
+    
+    </td>
+    <td>e,a9</td>
+    <td align="center"><a href="./edit_bundle?b=NuMI_Muon_all">46</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=NuMI_Muon_all">podstvkv&nbsp;06/09/2026</a>
+        
+    </td>
+    <td>NuMI</td>
+    <td>no</td>
+    
+    </tr>
+  
+    
+    <tr rowspan="1">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:NuMI_Physics">&nbsp;<a href="./edit_bundle?b=NuMI_Physics">NuMI_Physics</a>
+    
+    </td>
+    <td>e,a9,e,500</td>
+    <td align="center"><a href="./edit_bundle?b=NuMI_Physics">55</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=NuMI_Physics">testuser&nbsp;02/25/2015</a>
+        
+    </td>
+    <td>NuMI</td>
+    <td>no</td>
+    
+    </tr>
+  
+    
+    <tr rowspan="1">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:NuMI_Physics_1Hz">&nbsp;<a href="./edit_bundle?b=NuMI_Physics_1Hz">NuMI_Physics_1Hz</a>
+    
+    </td>
+    <td>e,8f</td>
+    <td align="center"><a href="./edit_bundle?b=NuMI_Physics_1Hz">49</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=NuMI_Physics_1Hz">Unknown&nbsp;10/21/2013</a>
+        
+    </td>
+    <td>NuMI</td>
+    <td>no</td>
+    
+    </tr>
+  
+    
+    <tr rowspan="1">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:NuMI_Physics_A9">&nbsp;<a href="./edit_bundle?b=NuMI_Physics_A9">NuMI_Physics_A9</a>
+    
+    </td>
+    <td>e,a9</td>
+    <td align="center"><a href="./edit_bundle?b=NuMI_Physics_A9">70</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=NuMI_Physics_A9">goodenou&nbsp;05/20/2015</a>
+        
+    </td>
+    <td>NuMI</td>
+    <td>no</td>
+    
+    </tr>
+  
+    
+    <tr rowspan="1">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:Weather">&nbsp;<a href="./edit_bundle?b=Weather">Weather</a>
+    
+    </td>
+    <td>p,5000</td>
+    <td align="center"><a href="./edit_bundle?b=Weather">7</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=Weather">vittone&nbsp;11/06/2017</a>
+        
+    </td>
+    <td>NuMI</td>
+    <td>no</td>
+    
+    </tr>
+  
+    
+    <tr rowspan="1">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:abc">&nbsp;<a href="./edit_bundle?b=abc">abc</a>
+    
+    </td>
+    <td></td>
+    <td align="center"><a href="./edit_bundle?b=abc">0</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=abc">vittone&nbsp;12/08/2016</a>
+        
+    </td>
+    <td>root</td>
+    <td>no</td>
+    
+    </tr>
+  
+    
+    <tr rowspan="1">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:bpms">&nbsp;<a href="./edit_bundle?b=bpms">bpms</a>
+    
+    </td>
+    <td>e,a9</td>
+    <td align="center"><a href="./edit_bundle?b=bpms">6</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=bpms">vittone&nbsp;01/14/2015</a>
+        
+    </td>
+    <td>root</td>
+    <td>no</td>
+    
+    </tr>
+  
+    
+    <tr rowspan="1">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:collect.gm2">&nbsp;<a href="./edit_bundle?b=collect.gm2">collect.gm2</a>
+    
+    </td>
+    <td>e,86</td>
+    <td align="center"><a href="./edit_bundle?b=collect.gm2">10</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=collect.gm2">vittone&nbsp;05/17/2017</a>
+        
+    </td>
+    <td>root</td>
+    <td>no</td>
+    
+    </tr>
+  
+    
+    <tr rowspan="4">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:collect.gm2LongTerm">&nbsp;<a href="./edit_bundle?b=collect.gm2LongTerm">collect.gm2LongTerm</a>
+    
+    </td>
+    <td>e,86</td>
+    <td align="center"><a href="./edit_bundle?b=collect.gm2LongTerm">13</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=collect.gm2LongTerm">vittone&nbsp;06/27/2017</a>
+        
+    </td>
+    <td>root</td>
+    <td>no</td>
+    
+    </tr>
+  
+    
+    <tr rowspan="1">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:DUNE_MC">&nbsp;<a href="./edit_bundle?b=DUNE_MC">DUNE_MC</a>
+    
+    </td>
+    <td>z,pdune_mc_data</td>
+    <td align="center"><a href="./edit_bundle?b=DUNE_MC">12</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=DUNE_MC">podstvkv&nbsp;11/02/2017</a>
+        
+    </td>
+    <td>root</td>
+    <td>no</td>
+    
+    </tr>
+  
+    
+    <tr rowspan="1">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:e34_TB2_minerva">&nbsp;<a href="./edit_bundle?b=e34_TB2_minerva">e34_TB2_minerva</a>
+    
+    </td>
+    <td>e,34</td>
+    <td align="center"><a href="./edit_bundle?b=e34_TB2_minerva">12</a></td>
+    <td>
+        
+    </td>
+    <td>root</td>
+    <td>no</td>
+    
+    </tr>
+  
+    
+    <tr rowspan="1">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:e35_TB2_minerva">&nbsp;<a href="./edit_bundle?b=e35_TB2_minerva">e35_TB2_minerva</a>
+    
+    </td>
+    <td>e,35</td>
+    <td align="center"><a href="./edit_bundle?b=e35_TB2_minerva">7</a></td>
+    <td>
+        
+    </td>
+    <td>root</td>
+    <td>no</td>
+    
+    </tr>
+  
+    
+    <tr rowspan="1">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:e36_TB2_minerva">&nbsp;<a href="./edit_bundle?b=e36_TB2_minerva">e36_TB2_minerva</a>
+    
+    </td>
+    <td>e,36</td>
+    <td align="center"><a href="./edit_bundle?b=e36_TB2_minerva">10</a></td>
+    <td>
+        
+    </td>
+    <td>root</td>
+    <td>no</td>
+    
+    </tr>
+  
+    
+    <tr rowspan="1">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:five_min_TB2_minerva">&nbsp;<a href="./edit_bundle?b=five_min_TB2_minerva">five_min_TB2_minerva</a>
+    
+    </td>
+    <td>5min</td>
+    <td align="center"><a href="./edit_bundle?b=five_min_TB2_minerva">5</a></td>
+    <td>
+        
+    </td>
+    <td>root</td>
+    <td>no</td>
+    
+    </tr>
+  
+    
+    <tr rowspan="1">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:ivm_test">&nbsp;<a href="./edit_bundle?b=ivm_test">ivm_test</a>
+    
+    </td>
+    <td>e,21</td>
+    <td align="center"><a href="./edit_bundle?b=ivm_test">33</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=ivm_test">ivm&nbsp;07/01/2014</a>
+        
+    </td>
+    <td>root</td>
+    <td>no</td>
+    
+    </tr>
+  
+    
+    <tr rowspan="1">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:one_min_TB2_minerva">&nbsp;<a href="./edit_bundle?b=one_min_TB2_minerva">one_min_TB2_minerva</a>
+    
+    </td>
+    <td>1min</td>
+    <td align="center"><a href="./edit_bundle?b=one_min_TB2_minerva">9</a></td>
+    <td>
+        
+    </td>
+    <td>root</td>
+    <td>no</td>
+    
+    </tr>
+  
+    
+    <tr rowspan="1">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:sets_client_TB2_minerva">&nbsp;<a href="./edit_bundle?b=sets_client_TB2_minerva">sets_client_TB2_minerva</a>
+    
+    </td>
+    <td>SetsClient</td>
+    <td align="center"><a href="./edit_bundle?b=sets_client_TB2_minerva">3</a></td>
+    <td>
+        
+    </td>
+    <td>root</td>
+    <td>no</td>
+    
+    </tr>
+  
+    
+    <tr rowspan="1">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:SBND_MFTU">&nbsp;<a href="./edit_bundle?b=SBND_MFTU">SBND_MFTU</a>
+    
+    </td>
+    <td>q,300000</td>
+    <td align="center"><a href="./edit_bundle?b=SBND_MFTU">128</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=SBND_MFTU">podstvkv&nbsp;01/25/2023</a>
+        
+    </td>
+    <td>SBND</td>
+    <td>no</td>
+    
+    </tr>
+  
+    
+    <tr rowspan="1">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:wfbtest">&nbsp;<a href="./edit_bundle?b=wfbtest">wfbtest</a>
+    
+    </td>
+    <td>p,10000</td>
+    <td align="center"><a href="./edit_bundle?b=wfbtest">2</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=wfbtest">badgett&nbsp;08/22/2025</a>
+        
+    </td>
+    <td>SBND</td>
+    <td>no</td>
+    
+    </tr>
+  
+    
+    <tr rowspan="1">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:BNBAlignment">&nbsp;<a href="./edit_bundle?b=BNBAlignment">BNBAlignment</a>
+    
+    </td>
+    <td>e,1d</td>
+    <td align="center"><a href="./edit_bundle?b=BNBAlignment">103</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=BNBAlignment">zarko&nbsp;11/13/2014</a>
+        
+    </td>
+    <td>uBooNe</td>
+    <td>no</td>
+    
+    </tr>
+  
+    
+    <tr rowspan="1">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:BNB_BPM_settings">&nbsp;<a href="./edit_bundle?b=BNB_BPM_settings">BNB_BPM_settings</a>
+    
+    </td>
+    <td>p,900000</td>
+    <td align="center"><a href="./edit_bundle?b=BNB_BPM_settings">7</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=BNB_BPM_settings">zarko&nbsp;01/13/2025</a>
+        
+    </td>
+    <td>uBooNe</td>
+    <td>no</td>
+    
+    </tr>
+  
+    
+    <tr rowspan="1">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:BNBBPMTOR">&nbsp;<a href="./edit_bundle?b=BNBBPMTOR">BNBBPMTOR</a>
+    
+    </td>
+    <td></td>
+    <td align="center"><a href="./edit_bundle?b=BNBBPMTOR">18</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=BNBBPMTOR">zarko&nbsp;05/11/2016</a>
+        
+    </td>
+    <td>uBooNe</td>
+    <td>no</td>
+    
+    </tr>
+  
+    
+    <tr rowspan="1">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:BNB_monitor">&nbsp;<a href="./edit_bundle?b=BNB_monitor">BNB_monitor</a>
+    
+    </td>
+    <td>e,1d</td>
+    <td align="center"><a href="./edit_bundle?b=BNB_monitor">26</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=BNB_monitor">zarko&nbsp;01/12/2025</a>
+        
+    </td>
+    <td>uBooNe</td>
+    <td>no</td>
+    
+    </tr>
+  
+    
+    <tr rowspan="1">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:BNBMultiWire">&nbsp;<a href="./edit_bundle?b=BNBMultiWire">BNBMultiWire</a>
+    
+    </td>
+    <td>z,bnbmw</td>
+    <td align="center"><a href="./edit_bundle?b=BNBMultiWire">80</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=BNBMultiWire">podstvkv&nbsp;08/27/2015</a>
+        
+    </td>
+    <td>uBooNe</td>
+    <td>no</td>
+    
+    </tr>
+  
+    
+    <tr rowspan="1">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:BNBMWRDS">&nbsp;<a href="./edit_bundle?b=BNBMWRDS">BNBMWRDS</a>
+    
+    </td>
+    <td>z,bnbmw</td>
+    <td align="center"><a href="./edit_bundle?b=BNBMWRDS">3</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=BNBMWRDS">zarko&nbsp;09/09/2015</a>
+        
+    </td>
+    <td>uBooNe</td>
+    <td>no</td>
+    
+    </tr>
+  
+    
+    <tr rowspan="1">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:BNBMWRMS">&nbsp;<a href="./edit_bundle?b=BNBMWRMS">BNBMWRMS</a>
+    
+    </td>
+    <td>e,1d</td>
+    <td align="center"><a href="./edit_bundle?b=BNBMWRMS">12</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=BNBMWRMS">zarko&nbsp;04/29/2025</a>
+        
+    </td>
+    <td>uBooNe</td>
+    <td>no</td>
+    
+    </tr>
+  
+    
+    <tr rowspan="1">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:BNBShortTerm">&nbsp;<a href="./edit_bundle?b=BNBShortTerm">BNBShortTerm</a>
+    
+    </td>
+    <td>e,1d,e,40</td>
+    <td align="center"><a href="./edit_bundle?b=BNBShortTerm">118</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=BNBShortTerm">zarko&nbsp;06/24/2014</a>
+        
+    </td>
+    <td>uBooNe</td>
+    <td>no</td>
+    
+    </tr>
+  
+    
+    <tr rowspan="1">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:BNBShortTerm_read">&nbsp;<a href="./edit_bundle?b=BNBShortTerm_read">BNBShortTerm_read</a>
+    
+    </td>
+    <td>e,1d</td>
+    <td align="center"><a href="./edit_bundle?b=BNBShortTerm_read">102</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=BNBShortTerm_read">zarko&nbsp;04/11/2017</a>
+        
+    </td>
+    <td>uBooNe</td>
+    <td>no</td>
+    
+    </tr>
+  
+    
+    <tr rowspan="1">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:BoosterNeutrinoBeam">&nbsp;<a href="./edit_bundle?b=BoosterNeutrinoBeam">BoosterNeutrinoBeam</a>
+    
+    </td>
+    <td>e,1d,e,40</td>
+    <td align="center"><a href="./edit_bundle?b=BoosterNeutrinoBeam">12</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=BoosterNeutrinoBeam">Unknown&nbsp;10/21/2013</a>
+        
+    </td>
+    <td>uBooNe</td>
+    <td>no</td>
+    
+    </tr>
+  
+    
+    <tr rowspan="1">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:BoosterNeutrinoBeam_read">&nbsp;<a href="./edit_bundle?b=BoosterNeutrinoBeam_read">BoosterNeutrinoBeam_read</a>
+    
+    </td>
+    <td>e,1d</td>
+    <td align="center"><a href="./edit_bundle?b=BoosterNeutrinoBeam_read">24</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=BoosterNeutrinoBeam_read">zarko&nbsp;08/22/2017</a>
+        
+    </td>
+    <td>uBooNe</td>
+    <td>no</td>
+    
+    </tr>
+  
+    
+    <tr rowspan="1">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:BoosterNeutrinoBeam_read_expanded">&nbsp;<a href="./edit_bundle?b=BoosterNeutrinoBeam_read_expanded">BoosterNeutrinoBeam_read_expanded</a>
+    
+    </td>
+    <td>e,1d</td>
+    <td align="center"><a href="./edit_bundle?b=BoosterNeutrinoBeam_read_expanded">34</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=BoosterNeutrinoBeam_read_expanded">zarko&nbsp;07/15/2025</a>
+        
+    </td>
+    <td>uBooNe</td>
+    <td>no</td>
+    
+    </tr>
+  
+    
+    <tr rowspan="1">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:LArTFTimers">&nbsp;<a href="./edit_bundle?b=LArTFTimers">LArTFTimers</a>
+    
+    </td>
+    <td>p,900000</td>
+    <td align="center"><a href="./edit_bundle?b=LArTFTimers">25</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=LArTFTimers">podstvkv&nbsp;12/15/2016</a>
+        
+    </td>
+    <td>uBooNe</td>
+    <td>no</td>
+    
+    </tr>
+  
+    
+    <tr rowspan="1">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:MBTest">&nbsp;<a href="./edit_bundle?b=MBTest">MBTest</a>
+    
+    </td>
+    <td>p,3000</td>
+    <td align="center"><a href="./edit_bundle?b=MBTest">9</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=MBTest">Unknown&nbsp;12/19/2011</a>
+        
+    </td>
+    <td>uBooNe</td>
+    <td>no</td>
+    
+    </tr>
+    
+                  
+    <tr><td colspan=6 class=separator>&nbsp;</td></tr>
+    
+  
+    
+      <thead>
+        <th>Bundle Name</th>
+        <th>Event</th>
+        <th>Device Count</th>
+        <th>Last Update</th>
+        <th>Group</th>
+        <th>Collectable</th>
+        
+          <th>Storage</th>
+          <th>UDP</th>
+          <th>Host</th>
+        
+      </thead>
+    
+    <tr rowspan="1">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:external.DUNE_CERN_2018">&nbsp;<a href="./edit_bundle?b=external.DUNE_CERN_2018">external.DUNE_CERN_2018</a>
+    
+    </td>
+    <td>z,pdune</td>
+    <td align="center"><a href="./edit_bundle?b=external.DUNE_CERN_2018">451</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=external.DUNE_CERN_2018">podstvkv&nbsp;04/09/2026</a>
+        
+    </td>
+    <td>DUNE</td>
+    <td>yes</td>
+    
+      <td>None</td>
+      <td>no</td>
+      <td>
+      
+        &nbsp;
+        
+      
+      </td>
+    
+    </tr>
+  
+    
+    <tr rowspan="1">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:external.DUNE_CERN_2024">&nbsp;<a href="./edit_bundle?b=external.DUNE_CERN_2024">external.DUNE_CERN_2024</a>
+    
+    </td>
+    <td>z,pdune</td>
+    <td align="center"><a href="./edit_bundle?b=external.DUNE_CERN_2024">283</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=external.DUNE_CERN_2024">podstvkv&nbsp;04/09/2026</a>
+        
+    </td>
+    <td>DUNE</td>
+    <td>yes</td>
+    
+      <td>None</td>
+      <td>no</td>
+      <td>
+      
+        &nbsp;
+        
+      
+      </td>
+    
+    </tr>
+  
+    
+    <tr rowspan="1">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:external.DUNE_CERN_2025">&nbsp;<a href="./edit_bundle?b=external.DUNE_CERN_2025">external.DUNE_CERN_2025</a>
+    
+    </td>
+    <td>z,pdune</td>
+    <td align="center"><a href="./edit_bundle?b=external.DUNE_CERN_2025">365</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=external.DUNE_CERN_2025">podstvkv&nbsp;04/09/2026</a>
+        
+    </td>
+    <td>DUNE</td>
+    <td>yes</td>
+    
+      <td>None</td>
+      <td>no</td>
+      <td>
+      
+        &nbsp;
+        
+      
+      </td>
+    
+    </tr>
+  
+    
+    <tr rowspan="4">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:Emphatic_TB">&nbsp;<a href="./edit_bundle?b=Emphatic_TB">Emphatic_TB</a>
+    
+    </td>
+    <td>e,36,e,200</td>
+    <td align="center"><a href="./edit_bundle?b=Emphatic_TB">18</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=Emphatic_TB">podstvkv&nbsp;02/02/2022</a>
+        
+    </td>
+    <td>Emphatic</td>
+    <td>yes</td>
+    
+      <td>long</td>
+      <td>no</td>
+      <td>
+      
+        
+          <input type=hidden name="hostrow:Emphatic_TB">
+          
+            <input type="checkbox" name="host:Emphatic_TB:dbweb1.fnal.gov" id="cbhost:Emphatic_TB:dbweb1.fnal.gov" checked onchange="colorCB('host:Emphatic_TB:dbweb1.fnal.gov');"
+            >&nbsp;<span id="host:Emphatic_TB:dbweb1.fnal.gov">dbweb1.fnal.gov</span>
+        
+        
+          <br>
+        
+      
+        
+          <input type=hidden name="hostrow:Emphatic_TB">
+          
+            <input type="checkbox" name="host:Emphatic_TB:dbweb2.fnal.gov" id="cbhost:Emphatic_TB:dbweb2.fnal.gov" onchange="colorCB('host:Emphatic_TB:dbweb2.fnal.gov');"
+            >&nbsp;<span id="host:Emphatic_TB:dbweb2.fnal.gov">dbweb2.fnal.gov</span>
+        
+        
+          <br>
+        
+      
+        
+          <input type=hidden name="hostrow:Emphatic_TB">
+          
+            <input type="checkbox" name="host:Emphatic_TB:ifbcollectorgpvm01.fnal.gov" id="cbhost:Emphatic_TB:ifbcollectorgpvm01.fnal.gov" checked onchange="colorCB('host:Emphatic_TB:ifbcollectorgpvm01.fnal.gov');"
+            >&nbsp;<span id="host:Emphatic_TB:ifbcollectorgpvm01.fnal.gov">ifbcollectorgpvm01.fnal.gov</span>
+        
+        
+          <br>
+        
+      
+        
+          <input type=hidden name="hostrow:Emphatic_TB">
+          
+            <input type="checkbox" name="host:Emphatic_TB:ifbcollectorgpvm02.fnal.gov" id="cbhost:Emphatic_TB:ifbcollectorgpvm02.fnal.gov" checked onchange="colorCB('host:Emphatic_TB:ifbcollectorgpvm02.fnal.gov');"
+            >&nbsp;<span id="host:Emphatic_TB:ifbcollectorgpvm02.fnal.gov">ifbcollectorgpvm02.fnal.gov</span>
+        
+        
+      
+      </td>
+    
+    </tr>
+  
+    
+    <tr rowspan="4">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:MC7_Scalars_Postspill">&nbsp;<a href="./edit_bundle?b=MC7_Scalars_Postspill">MC7_Scalars_Postspill</a>
+    
+    </td>
+    <td>e,30,e,500</td>
+    <td align="center"><a href="./edit_bundle?b=MC7_Scalars_Postspill">106</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=MC7_Scalars_Postspill">podstvkv&nbsp;06/21/2021</a>
+        
+    </td>
+    <td>NOvA</td>
+    <td>yes</td>
+    
+      <td>long</td>
+      <td>yes</td>
+      <td>
+      
+        
+          <input type=hidden name="hostrow:MC7_Scalars_Postspill">
+          
+            <input type="checkbox" name="host:MC7_Scalars_Postspill:dbweb1.fnal.gov" id="cbhost:MC7_Scalars_Postspill:dbweb1.fnal.gov" checked onchange="colorCB('host:MC7_Scalars_Postspill:dbweb1.fnal.gov');"
+            >&nbsp;<span id="host:MC7_Scalars_Postspill:dbweb1.fnal.gov">dbweb1.fnal.gov</span>
+        
+        
+          <br>
+        
+      
+        
+          <input type=hidden name="hostrow:MC7_Scalars_Postspill">
+          
+            <input type="checkbox" name="host:MC7_Scalars_Postspill:dbweb2.fnal.gov" id="cbhost:MC7_Scalars_Postspill:dbweb2.fnal.gov" onchange="colorCB('host:MC7_Scalars_Postspill:dbweb2.fnal.gov');"
+            >&nbsp;<span id="host:MC7_Scalars_Postspill:dbweb2.fnal.gov">dbweb2.fnal.gov</span>
+        
+        
+          <br>
+        
+      
+        
+          <input type=hidden name="hostrow:MC7_Scalars_Postspill">
+          
+            <input type="checkbox" name="host:MC7_Scalars_Postspill:ifbcollectorgpvm01.fnal.gov" id="cbhost:MC7_Scalars_Postspill:ifbcollectorgpvm01.fnal.gov" checked onchange="colorCB('host:MC7_Scalars_Postspill:ifbcollectorgpvm01.fnal.gov');"
+            >&nbsp;<span id="host:MC7_Scalars_Postspill:ifbcollectorgpvm01.fnal.gov">ifbcollectorgpvm01.fnal.gov</span>
+        
+        
+          <br>
+        
+      
+        
+          <input type=hidden name="hostrow:MC7_Scalars_Postspill">
+          
+            <input type="checkbox" name="host:MC7_Scalars_Postspill:ifbcollectorgpvm02.fnal.gov" id="cbhost:MC7_Scalars_Postspill:ifbcollectorgpvm02.fnal.gov" checked onchange="colorCB('host:MC7_Scalars_Postspill:ifbcollectorgpvm02.fnal.gov');"
+            >&nbsp;<span id="host:MC7_Scalars_Postspill:ifbcollectorgpvm02.fnal.gov">ifbcollectorgpvm02.fnal.gov</span>
+        
+        
+      
+      </td>
+    
+    </tr>
+  
+    
+    <tr rowspan="4">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:MC7_Scalars_Prespill">&nbsp;<a href="./edit_bundle?b=MC7_Scalars_Prespill">MC7_Scalars_Prespill</a>
+    
+    </td>
+    <td>e,36,e,500</td>
+    <td align="center"><a href="./edit_bundle?b=MC7_Scalars_Prespill">146</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=MC7_Scalars_Prespill">podstvkv&nbsp;06/21/2021</a>
+        
+    </td>
+    <td>NOvA</td>
+    <td>yes</td>
+    
+      <td>long</td>
+      <td>yes</td>
+      <td>
+      
+        
+          <input type=hidden name="hostrow:MC7_Scalars_Prespill">
+          
+            <input type="checkbox" name="host:MC7_Scalars_Prespill:dbweb1.fnal.gov" id="cbhost:MC7_Scalars_Prespill:dbweb1.fnal.gov" checked onchange="colorCB('host:MC7_Scalars_Prespill:dbweb1.fnal.gov');"
+            >&nbsp;<span id="host:MC7_Scalars_Prespill:dbweb1.fnal.gov">dbweb1.fnal.gov</span>
+        
+        
+          <br>
+        
+      
+        
+          <input type=hidden name="hostrow:MC7_Scalars_Prespill">
+          
+            <input type="checkbox" name="host:MC7_Scalars_Prespill:dbweb2.fnal.gov" id="cbhost:MC7_Scalars_Prespill:dbweb2.fnal.gov" onchange="colorCB('host:MC7_Scalars_Prespill:dbweb2.fnal.gov');"
+            >&nbsp;<span id="host:MC7_Scalars_Prespill:dbweb2.fnal.gov">dbweb2.fnal.gov</span>
+        
+        
+          <br>
+        
+      
+        
+          <input type=hidden name="hostrow:MC7_Scalars_Prespill">
+          
+            <input type="checkbox" name="host:MC7_Scalars_Prespill:ifbcollectorgpvm01.fnal.gov" id="cbhost:MC7_Scalars_Prespill:ifbcollectorgpvm01.fnal.gov" checked onchange="colorCB('host:MC7_Scalars_Prespill:ifbcollectorgpvm01.fnal.gov');"
+            >&nbsp;<span id="host:MC7_Scalars_Prespill:ifbcollectorgpvm01.fnal.gov">ifbcollectorgpvm01.fnal.gov</span>
+        
+        
+          <br>
+        
+      
+        
+          <input type=hidden name="hostrow:MC7_Scalars_Prespill">
+          
+            <input type="checkbox" name="host:MC7_Scalars_Prespill:ifbcollectorgpvm02.fnal.gov" id="cbhost:MC7_Scalars_Prespill:ifbcollectorgpvm02.fnal.gov" checked onchange="colorCB('host:MC7_Scalars_Prespill:ifbcollectorgpvm02.fnal.gov');"
+            >&nbsp;<span id="host:MC7_Scalars_Prespill:ifbcollectorgpvm02.fnal.gov">ifbcollectorgpvm02.fnal.gov</span>
+        
+        
+      
+      </td>
+    
+    </tr>
+  
+    
+    <tr rowspan="4">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:collect.A9_Monitoring">&nbsp;<a href="./edit_bundle?b=collect.A9_Monitoring">collect.A9_Monitoring</a>
+    
+    </td>
+    <td>e,8f</td>
+    <td align="center"><a href="./edit_bundle?b=collect.A9_Monitoring">3</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=collect.A9_Monitoring">podstvkv&nbsp;11/06/2020</a>
+        
+    </td>
+    <td>root</td>
+    <td>yes</td>
+    
+      <td>long</td>
+      <td>no</td>
+      <td>
+      
+        
+          <input type=hidden name="hostrow:collect.A9_Monitoring">
+          
+            <input type="checkbox" name="host:collect.A9_Monitoring:dbweb1.fnal.gov" id="cbhost:collect.A9_Monitoring:dbweb1.fnal.gov" checked onchange="colorCB('host:collect.A9_Monitoring:dbweb1.fnal.gov');"
+            >&nbsp;<span id="host:collect.A9_Monitoring:dbweb1.fnal.gov">dbweb1.fnal.gov</span>
+        
+        
+          <br>
+        
+      
+        
+          <input type=hidden name="hostrow:collect.A9_Monitoring">
+          
+            <input type="checkbox" name="host:collect.A9_Monitoring:dbweb2.fnal.gov" id="cbhost:collect.A9_Monitoring:dbweb2.fnal.gov" onchange="colorCB('host:collect.A9_Monitoring:dbweb2.fnal.gov');"
+            >&nbsp;<span id="host:collect.A9_Monitoring:dbweb2.fnal.gov">dbweb2.fnal.gov</span>
+        
+        
+          <br>
+        
+      
+        
+          <input type=hidden name="hostrow:collect.A9_Monitoring">
+          
+            <input type="checkbox" name="host:collect.A9_Monitoring:ifbcollectorgpvm01.fnal.gov" id="cbhost:collect.A9_Monitoring:ifbcollectorgpvm01.fnal.gov" checked onchange="colorCB('host:collect.A9_Monitoring:ifbcollectorgpvm01.fnal.gov');"
+            >&nbsp;<span id="host:collect.A9_Monitoring:ifbcollectorgpvm01.fnal.gov">ifbcollectorgpvm01.fnal.gov</span>
+        
+        
+          <br>
+        
+      
+        
+          <input type=hidden name="hostrow:collect.A9_Monitoring">
+          
+            <input type="checkbox" name="host:collect.A9_Monitoring:ifbcollectorgpvm02.fnal.gov" id="cbhost:collect.A9_Monitoring:ifbcollectorgpvm02.fnal.gov" checked onchange="colorCB('host:collect.A9_Monitoring:ifbcollectorgpvm02.fnal.gov');"
+            >&nbsp;<span id="host:collect.A9_Monitoring:ifbcollectorgpvm02.fnal.gov">ifbcollectorgpvm02.fnal.gov</span>
+        
+        
+      
+      </td>
+    
+    </tr>
+  
+    
+    <tr rowspan="4">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:collect.BNBShortTerm">&nbsp;<a href="./edit_bundle?b=collect.BNBShortTerm">collect.BNBShortTerm</a>
+    
+    </td>
+    <td>e,1d,e,40</td>
+    <td align="center"><a href="./edit_bundle?b=collect.BNBShortTerm">94</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=collect.BNBShortTerm">podstvkv&nbsp;04/19/2021</a>
+        
+    </td>
+    <td>root</td>
+    <td>yes</td>
+    
+      <td>short</td>
+      <td>yes</td>
+      <td>
+      
+        
+          <input type=hidden name="hostrow:collect.BNBShortTerm">
+          
+            <input type="checkbox" name="host:collect.BNBShortTerm:dbweb1.fnal.gov" id="cbhost:collect.BNBShortTerm:dbweb1.fnal.gov" checked onchange="colorCB('host:collect.BNBShortTerm:dbweb1.fnal.gov');"
+            >&nbsp;<span id="host:collect.BNBShortTerm:dbweb1.fnal.gov">dbweb1.fnal.gov</span>
+        
+        
+          <br>
+        
+      
+        
+          <input type=hidden name="hostrow:collect.BNBShortTerm">
+          
+            <input type="checkbox" name="host:collect.BNBShortTerm:dbweb2.fnal.gov" id="cbhost:collect.BNBShortTerm:dbweb2.fnal.gov" onchange="colorCB('host:collect.BNBShortTerm:dbweb2.fnal.gov');"
+            >&nbsp;<span id="host:collect.BNBShortTerm:dbweb2.fnal.gov">dbweb2.fnal.gov</span>
+        
+        
+          <br>
+        
+      
+        
+          <input type=hidden name="hostrow:collect.BNBShortTerm">
+          
+            <input type="checkbox" name="host:collect.BNBShortTerm:ifbcollectorgpvm01.fnal.gov" id="cbhost:collect.BNBShortTerm:ifbcollectorgpvm01.fnal.gov" checked onchange="colorCB('host:collect.BNBShortTerm:ifbcollectorgpvm01.fnal.gov');"
+            >&nbsp;<span id="host:collect.BNBShortTerm:ifbcollectorgpvm01.fnal.gov">ifbcollectorgpvm01.fnal.gov</span>
+        
+        
+          <br>
+        
+      
+        
+          <input type=hidden name="hostrow:collect.BNBShortTerm">
+          
+            <input type="checkbox" name="host:collect.BNBShortTerm:ifbcollectorgpvm02.fnal.gov" id="cbhost:collect.BNBShortTerm:ifbcollectorgpvm02.fnal.gov" checked onchange="colorCB('host:collect.BNBShortTerm:ifbcollectorgpvm02.fnal.gov');"
+            >&nbsp;<span id="host:collect.BNBShortTerm:ifbcollectorgpvm02.fnal.gov">ifbcollectorgpvm02.fnal.gov</span>
+        
+        
+      
+      </td>
+    
+    </tr>
+  
+    
+    <tr rowspan="4">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:collect.BoosterNeutrinoBeam">&nbsp;<a href="./edit_bundle?b=collect.BoosterNeutrinoBeam">collect.BoosterNeutrinoBeam</a>
+    
+    </td>
+    <td>e,1d,e,40</td>
+    <td align="center"><a href="./edit_bundle?b=collect.BoosterNeutrinoBeam">63</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=collect.BoosterNeutrinoBeam">podstvkv&nbsp;04/29/2025</a>
+        
+    </td>
+    <td>root</td>
+    <td>yes</td>
+    
+      <td>long</td>
+      <td>yes</td>
+      <td>
+      
+        
+          <input type=hidden name="hostrow:collect.BoosterNeutrinoBeam">
+          
+            <input type="checkbox" name="host:collect.BoosterNeutrinoBeam:dbweb1.fnal.gov" id="cbhost:collect.BoosterNeutrinoBeam:dbweb1.fnal.gov" checked onchange="colorCB('host:collect.BoosterNeutrinoBeam:dbweb1.fnal.gov');"
+            >&nbsp;<span id="host:collect.BoosterNeutrinoBeam:dbweb1.fnal.gov">dbweb1.fnal.gov</span>
+        
+        
+          <br>
+        
+      
+        
+          <input type=hidden name="hostrow:collect.BoosterNeutrinoBeam">
+          
+            <input type="checkbox" name="host:collect.BoosterNeutrinoBeam:dbweb2.fnal.gov" id="cbhost:collect.BoosterNeutrinoBeam:dbweb2.fnal.gov" onchange="colorCB('host:collect.BoosterNeutrinoBeam:dbweb2.fnal.gov');"
+            >&nbsp;<span id="host:collect.BoosterNeutrinoBeam:dbweb2.fnal.gov">dbweb2.fnal.gov</span>
+        
+        
+          <br>
+        
+      
+        
+          <input type=hidden name="hostrow:collect.BoosterNeutrinoBeam">
+          
+            <input type="checkbox" name="host:collect.BoosterNeutrinoBeam:ifbcollectorgpvm01.fnal.gov" id="cbhost:collect.BoosterNeutrinoBeam:ifbcollectorgpvm01.fnal.gov" checked onchange="colorCB('host:collect.BoosterNeutrinoBeam:ifbcollectorgpvm01.fnal.gov');"
+            >&nbsp;<span id="host:collect.BoosterNeutrinoBeam:ifbcollectorgpvm01.fnal.gov">ifbcollectorgpvm01.fnal.gov</span>
+        
+        
+          <br>
+        
+      
+        
+          <input type=hidden name="hostrow:collect.BoosterNeutrinoBeam">
+          
+            <input type="checkbox" name="host:collect.BoosterNeutrinoBeam:ifbcollectorgpvm02.fnal.gov" id="cbhost:collect.BoosterNeutrinoBeam:ifbcollectorgpvm02.fnal.gov" checked onchange="colorCB('host:collect.BoosterNeutrinoBeam:ifbcollectorgpvm02.fnal.gov');"
+            >&nbsp;<span id="host:collect.BoosterNeutrinoBeam:ifbcollectorgpvm02.fnal.gov">ifbcollectorgpvm02.fnal.gov</span>
+        
+        
+      
+      </td>
+    
+    </tr>
+  
+    
+    <tr rowspan="4">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:collect.DUNE_Muon_Test">&nbsp;<a href="./edit_bundle?b=collect.DUNE_Muon_Test">collect.DUNE_Muon_Test</a>
+    
+    </td>
+    <td>e,a9,e,500</td>
+    <td align="center"><a href="./edit_bundle?b=collect.DUNE_Muon_Test">18</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=collect.DUNE_Muon_Test">podstvkv&nbsp;04/08/2016</a>
+        
+    </td>
+    <td>root</td>
+    <td>yes</td>
+    
+      <td>long</td>
+      <td>no</td>
+      <td>
+      
+        
+          <input type=hidden name="hostrow:collect.DUNE_Muon_Test">
+          
+            <input type="checkbox" name="host:collect.DUNE_Muon_Test:dbweb1.fnal.gov" id="cbhost:collect.DUNE_Muon_Test:dbweb1.fnal.gov" checked onchange="colorCB('host:collect.DUNE_Muon_Test:dbweb1.fnal.gov');"
+            >&nbsp;<span id="host:collect.DUNE_Muon_Test:dbweb1.fnal.gov">dbweb1.fnal.gov</span>
+        
+        
+          <br>
+        
+      
+        
+          <input type=hidden name="hostrow:collect.DUNE_Muon_Test">
+          
+            <input type="checkbox" name="host:collect.DUNE_Muon_Test:dbweb2.fnal.gov" id="cbhost:collect.DUNE_Muon_Test:dbweb2.fnal.gov" onchange="colorCB('host:collect.DUNE_Muon_Test:dbweb2.fnal.gov');"
+            >&nbsp;<span id="host:collect.DUNE_Muon_Test:dbweb2.fnal.gov">dbweb2.fnal.gov</span>
+        
+        
+          <br>
+        
+      
+        
+          <input type=hidden name="hostrow:collect.DUNE_Muon_Test">
+          
+            <input type="checkbox" name="host:collect.DUNE_Muon_Test:ifbcollectorgpvm01.fnal.gov" id="cbhost:collect.DUNE_Muon_Test:ifbcollectorgpvm01.fnal.gov" checked onchange="colorCB('host:collect.DUNE_Muon_Test:ifbcollectorgpvm01.fnal.gov');"
+            >&nbsp;<span id="host:collect.DUNE_Muon_Test:ifbcollectorgpvm01.fnal.gov">ifbcollectorgpvm01.fnal.gov</span>
+        
+        
+          <br>
+        
+      
+        
+          <input type=hidden name="hostrow:collect.DUNE_Muon_Test">
+          
+            <input type="checkbox" name="host:collect.DUNE_Muon_Test:ifbcollectorgpvm02.fnal.gov" id="cbhost:collect.DUNE_Muon_Test:ifbcollectorgpvm02.fnal.gov" checked onchange="colorCB('host:collect.DUNE_Muon_Test:ifbcollectorgpvm02.fnal.gov');"
+            >&nbsp;<span id="host:collect.DUNE_Muon_Test:ifbcollectorgpvm02.fnal.gov">ifbcollectorgpvm02.fnal.gov</span>
+        
+        
+      
+      </td>
+    
+    </tr>
+  
+    
+    <tr rowspan="4">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:collect.gm2_ics">&nbsp;<a href="./edit_bundle?b=collect.gm2_ics">collect.gm2_ics</a>
+    
+    </td>
+    <td>e,86,e,5000</td>
+    <td align="center"><a href="./edit_bundle?b=collect.gm2_ics">5</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=collect.gm2_ics">vittone&nbsp;06/29/2017</a>
+        
+    </td>
+    <td>root</td>
+    <td>yes</td>
+    
+      <td>long</td>
+      <td>no</td>
+      <td>
+      
+        
+          <input type=hidden name="hostrow:collect.gm2_ics">
+          
+            <input type="checkbox" name="host:collect.gm2_ics:dbweb1.fnal.gov" id="cbhost:collect.gm2_ics:dbweb1.fnal.gov" onchange="colorCB('host:collect.gm2_ics:dbweb1.fnal.gov');"
+            >&nbsp;<span id="host:collect.gm2_ics:dbweb1.fnal.gov">dbweb1.fnal.gov</span>
+        
+        
+          <br>
+        
+      
+        
+          <input type=hidden name="hostrow:collect.gm2_ics">
+          
+            <input type="checkbox" name="host:collect.gm2_ics:dbweb2.fnal.gov" id="cbhost:collect.gm2_ics:dbweb2.fnal.gov" onchange="colorCB('host:collect.gm2_ics:dbweb2.fnal.gov');"
+            >&nbsp;<span id="host:collect.gm2_ics:dbweb2.fnal.gov">dbweb2.fnal.gov</span>
+        
+        
+          <br>
+        
+      
+        
+          <input type=hidden name="hostrow:collect.gm2_ics">
+          
+            <input type="checkbox" name="host:collect.gm2_ics:ifbcollectorgpvm01.fnal.gov" id="cbhost:collect.gm2_ics:ifbcollectorgpvm01.fnal.gov" onchange="colorCB('host:collect.gm2_ics:ifbcollectorgpvm01.fnal.gov');"
+            >&nbsp;<span id="host:collect.gm2_ics:ifbcollectorgpvm01.fnal.gov">ifbcollectorgpvm01.fnal.gov</span>
+        
+        
+          <br>
+        
+      
+        
+          <input type=hidden name="hostrow:collect.gm2_ics">
+          
+            <input type="checkbox" name="host:collect.gm2_ics:ifbcollectorgpvm02.fnal.gov" id="cbhost:collect.gm2_ics:ifbcollectorgpvm02.fnal.gov" onchange="colorCB('host:collect.gm2_ics:ifbcollectorgpvm02.fnal.gov');"
+            >&nbsp;<span id="host:collect.gm2_ics:ifbcollectorgpvm02.fnal.gov">ifbcollectorgpvm02.fnal.gov</span>
+        
+        
+      
+      </td>
+    
+    </tr>
+  
+    
+    <tr rowspan="4">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:collect.gm2_no_ics">&nbsp;<a href="./edit_bundle?b=collect.gm2_no_ics">collect.gm2_no_ics</a>
+    
+    </td>
+    <td>e,86</td>
+    <td align="center"><a href="./edit_bundle?b=collect.gm2_no_ics">17</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=collect.gm2_no_ics">vittone&nbsp;06/29/2017</a>
+        
+    </td>
+    <td>root</td>
+    <td>yes</td>
+    
+      <td>long</td>
+      <td>yes</td>
+      <td>
+      
+        
+          <input type=hidden name="hostrow:collect.gm2_no_ics">
+          
+            <input type="checkbox" name="host:collect.gm2_no_ics:dbweb1.fnal.gov" id="cbhost:collect.gm2_no_ics:dbweb1.fnal.gov" onchange="colorCB('host:collect.gm2_no_ics:dbweb1.fnal.gov');"
+            >&nbsp;<span id="host:collect.gm2_no_ics:dbweb1.fnal.gov">dbweb1.fnal.gov</span>
+        
+        
+          <br>
+        
+      
+        
+          <input type=hidden name="hostrow:collect.gm2_no_ics">
+          
+            <input type="checkbox" name="host:collect.gm2_no_ics:dbweb2.fnal.gov" id="cbhost:collect.gm2_no_ics:dbweb2.fnal.gov" onchange="colorCB('host:collect.gm2_no_ics:dbweb2.fnal.gov');"
+            >&nbsp;<span id="host:collect.gm2_no_ics:dbweb2.fnal.gov">dbweb2.fnal.gov</span>
+        
+        
+          <br>
+        
+      
+        
+          <input type=hidden name="hostrow:collect.gm2_no_ics">
+          
+            <input type="checkbox" name="host:collect.gm2_no_ics:ifbcollectorgpvm01.fnal.gov" id="cbhost:collect.gm2_no_ics:ifbcollectorgpvm01.fnal.gov" onchange="colorCB('host:collect.gm2_no_ics:ifbcollectorgpvm01.fnal.gov');"
+            >&nbsp;<span id="host:collect.gm2_no_ics:ifbcollectorgpvm01.fnal.gov">ifbcollectorgpvm01.fnal.gov</span>
+        
+        
+          <br>
+        
+      
+        
+          <input type=hidden name="hostrow:collect.gm2_no_ics">
+          
+            <input type="checkbox" name="host:collect.gm2_no_ics:ifbcollectorgpvm02.fnal.gov" id="cbhost:collect.gm2_no_ics:ifbcollectorgpvm02.fnal.gov" onchange="colorCB('host:collect.gm2_no_ics:ifbcollectorgpvm02.fnal.gov');"
+            >&nbsp;<span id="host:collect.gm2_no_ics:ifbcollectorgpvm02.fnal.gov">ifbcollectorgpvm02.fnal.gov</span>
+        
+        
+      
+      </td>
+    
+    </tr>
+  
+    
+    <tr rowspan="4">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:collect.Helium">&nbsp;<a href="./edit_bundle?b=collect.Helium">collect.Helium</a>
+    
+    </td>
+    <td>p,60000</td>
+    <td align="center"><a href="./edit_bundle?b=collect.Helium">30</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=collect.Helium">podstvkv&nbsp;10/02/2015</a>
+        
+    </td>
+    <td>root</td>
+    <td>yes</td>
+    
+      <td>long</td>
+      <td>yes</td>
+      <td>
+      
+        
+          <input type=hidden name="hostrow:collect.Helium">
+          
+            <input type="checkbox" name="host:collect.Helium:dbweb1.fnal.gov" id="cbhost:collect.Helium:dbweb1.fnal.gov" checked onchange="colorCB('host:collect.Helium:dbweb1.fnal.gov');"
+            >&nbsp;<span id="host:collect.Helium:dbweb1.fnal.gov">dbweb1.fnal.gov</span>
+        
+        
+          <br>
+        
+      
+        
+          <input type=hidden name="hostrow:collect.Helium">
+          
+            <input type="checkbox" name="host:collect.Helium:dbweb2.fnal.gov" id="cbhost:collect.Helium:dbweb2.fnal.gov" onchange="colorCB('host:collect.Helium:dbweb2.fnal.gov');"
+            >&nbsp;<span id="host:collect.Helium:dbweb2.fnal.gov">dbweb2.fnal.gov</span>
+        
+        
+          <br>
+        
+      
+        
+          <input type=hidden name="hostrow:collect.Helium">
+          
+            <input type="checkbox" name="host:collect.Helium:ifbcollectorgpvm01.fnal.gov" id="cbhost:collect.Helium:ifbcollectorgpvm01.fnal.gov" checked onchange="colorCB('host:collect.Helium:ifbcollectorgpvm01.fnal.gov');"
+            >&nbsp;<span id="host:collect.Helium:ifbcollectorgpvm01.fnal.gov">ifbcollectorgpvm01.fnal.gov</span>
+        
+        
+          <br>
+        
+      
+        
+          <input type=hidden name="hostrow:collect.Helium">
+          
+            <input type="checkbox" name="host:collect.Helium:ifbcollectorgpvm02.fnal.gov" id="cbhost:collect.Helium:ifbcollectorgpvm02.fnal.gov" checked onchange="colorCB('host:collect.Helium:ifbcollectorgpvm02.fnal.gov');"
+            >&nbsp;<span id="host:collect.Helium:ifbcollectorgpvm02.fnal.gov">ifbcollectorgpvm02.fnal.gov</span>
+        
+        
+      
+      </td>
+    
+    </tr>
+  
+    
+    <tr rowspan="4">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:collect.mboone">&nbsp;<a href="./edit_bundle?b=collect.mboone">collect.mboone</a>
+    
+    </td>
+    <td>z,bnbmw</td>
+    <td align="center"><a href="./edit_bundle?b=collect.mboone">51</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=collect.mboone">podstvkv&nbsp;10/02/2015</a>
+        
+    </td>
+    <td>root</td>
+    <td>yes</td>
+    
+      <td>long</td>
+      <td>yes</td>
+      <td>
+      
+        
+          <input type=hidden name="hostrow:collect.mboone">
+          
+            <input type="checkbox" name="host:collect.mboone:dbweb1.fnal.gov" id="cbhost:collect.mboone:dbweb1.fnal.gov" checked onchange="colorCB('host:collect.mboone:dbweb1.fnal.gov');"
+            >&nbsp;<span id="host:collect.mboone:dbweb1.fnal.gov">dbweb1.fnal.gov</span>
+        
+        
+          <br>
+        
+      
+        
+          <input type=hidden name="hostrow:collect.mboone">
+          
+            <input type="checkbox" name="host:collect.mboone:dbweb2.fnal.gov" id="cbhost:collect.mboone:dbweb2.fnal.gov" onchange="colorCB('host:collect.mboone:dbweb2.fnal.gov');"
+            >&nbsp;<span id="host:collect.mboone:dbweb2.fnal.gov">dbweb2.fnal.gov</span>
+        
+        
+          <br>
+        
+      
+        
+          <input type=hidden name="hostrow:collect.mboone">
+          
+            <input type="checkbox" name="host:collect.mboone:ifbcollectorgpvm01.fnal.gov" id="cbhost:collect.mboone:ifbcollectorgpvm01.fnal.gov" checked onchange="colorCB('host:collect.mboone:ifbcollectorgpvm01.fnal.gov');"
+            >&nbsp;<span id="host:collect.mboone:ifbcollectorgpvm01.fnal.gov">ifbcollectorgpvm01.fnal.gov</span>
+        
+        
+          <br>
+        
+      
+        
+          <input type=hidden name="hostrow:collect.mboone">
+          
+            <input type="checkbox" name="host:collect.mboone:ifbcollectorgpvm02.fnal.gov" id="cbhost:collect.mboone:ifbcollectorgpvm02.fnal.gov" checked onchange="colorCB('host:collect.mboone:ifbcollectorgpvm02.fnal.gov');"
+            >&nbsp;<span id="host:collect.mboone:ifbcollectorgpvm02.fnal.gov">ifbcollectorgpvm02.fnal.gov</span>
+        
+        
+      
+      </td>
+    
+    </tr>
+  
+    
+    <tr rowspan="4">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:collect.NobleDetector">&nbsp;<a href="./edit_bundle?b=collect.NobleDetector">collect.NobleDetector</a>
+    
+    </td>
+    <td>p,60000</td>
+    <td align="center"><a href="./edit_bundle?b=collect.NobleDetector">12</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=collect.NobleDetector">podstvkv&nbsp;04/01/2021</a>
+        
+    </td>
+    <td>root</td>
+    <td>yes</td>
+    
+      <td>long</td>
+      <td>yes</td>
+      <td>
+      
+        
+          <input type=hidden name="hostrow:collect.NobleDetector">
+          
+            <input type="checkbox" name="host:collect.NobleDetector:dbweb1.fnal.gov" id="cbhost:collect.NobleDetector:dbweb1.fnal.gov" checked onchange="colorCB('host:collect.NobleDetector:dbweb1.fnal.gov');"
+            >&nbsp;<span id="host:collect.NobleDetector:dbweb1.fnal.gov">dbweb1.fnal.gov</span>
+        
+        
+          <br>
+        
+      
+        
+          <input type=hidden name="hostrow:collect.NobleDetector">
+          
+            <input type="checkbox" name="host:collect.NobleDetector:dbweb2.fnal.gov" id="cbhost:collect.NobleDetector:dbweb2.fnal.gov" onchange="colorCB('host:collect.NobleDetector:dbweb2.fnal.gov');"
+            >&nbsp;<span id="host:collect.NobleDetector:dbweb2.fnal.gov">dbweb2.fnal.gov</span>
+        
+        
+          <br>
+        
+      
+        
+          <input type=hidden name="hostrow:collect.NobleDetector">
+          
+            <input type="checkbox" name="host:collect.NobleDetector:ifbcollectorgpvm01.fnal.gov" id="cbhost:collect.NobleDetector:ifbcollectorgpvm01.fnal.gov" checked onchange="colorCB('host:collect.NobleDetector:ifbcollectorgpvm01.fnal.gov');"
+            >&nbsp;<span id="host:collect.NobleDetector:ifbcollectorgpvm01.fnal.gov">ifbcollectorgpvm01.fnal.gov</span>
+        
+        
+          <br>
+        
+      
+        
+          <input type=hidden name="hostrow:collect.NobleDetector">
+          
+            <input type="checkbox" name="host:collect.NobleDetector:ifbcollectorgpvm02.fnal.gov" id="cbhost:collect.NobleDetector:ifbcollectorgpvm02.fnal.gov" checked onchange="colorCB('host:collect.NobleDetector:ifbcollectorgpvm02.fnal.gov');"
+            >&nbsp;<span id="host:collect.NobleDetector:ifbcollectorgpvm02.fnal.gov">ifbcollectorgpvm02.fnal.gov</span>
+        
+        
+      
+      </td>
+    
+    </tr>
+  
+    
+    <tr rowspan="4">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:collect.NuMI_Monitoring">&nbsp;<a href="./edit_bundle?b=collect.NuMI_Monitoring">collect.NuMI_Monitoring</a>
+    
+    </td>
+    <td>e,a9,e,500</td>
+    <td align="center"><a href="./edit_bundle?b=collect.NuMI_Monitoring">486</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=collect.NuMI_Monitoring">vittone&nbsp;07/12/2016</a>
+        
+    </td>
+    <td>root</td>
+    <td>yes</td>
+    
+      <td>short</td>
+      <td>no</td>
+      <td>
+      
+        
+          <input type=hidden name="hostrow:collect.NuMI_Monitoring">
+          
+            <input type="checkbox" name="host:collect.NuMI_Monitoring:dbweb1.fnal.gov" id="cbhost:collect.NuMI_Monitoring:dbweb1.fnal.gov" checked onchange="colorCB('host:collect.NuMI_Monitoring:dbweb1.fnal.gov');"
+            >&nbsp;<span id="host:collect.NuMI_Monitoring:dbweb1.fnal.gov">dbweb1.fnal.gov</span>
+        
+        
+          <br>
+        
+      
+        
+          <input type=hidden name="hostrow:collect.NuMI_Monitoring">
+          
+            <input type="checkbox" name="host:collect.NuMI_Monitoring:dbweb2.fnal.gov" id="cbhost:collect.NuMI_Monitoring:dbweb2.fnal.gov" onchange="colorCB('host:collect.NuMI_Monitoring:dbweb2.fnal.gov');"
+            >&nbsp;<span id="host:collect.NuMI_Monitoring:dbweb2.fnal.gov">dbweb2.fnal.gov</span>
+        
+        
+          <br>
+        
+      
+        
+          <input type=hidden name="hostrow:collect.NuMI_Monitoring">
+          
+            <input type="checkbox" name="host:collect.NuMI_Monitoring:ifbcollectorgpvm01.fnal.gov" id="cbhost:collect.NuMI_Monitoring:ifbcollectorgpvm01.fnal.gov" checked onchange="colorCB('host:collect.NuMI_Monitoring:ifbcollectorgpvm01.fnal.gov');"
+            >&nbsp;<span id="host:collect.NuMI_Monitoring:ifbcollectorgpvm01.fnal.gov">ifbcollectorgpvm01.fnal.gov</span>
+        
+        
+          <br>
+        
+      
+        
+          <input type=hidden name="hostrow:collect.NuMI_Monitoring">
+          
+            <input type="checkbox" name="host:collect.NuMI_Monitoring:ifbcollectorgpvm02.fnal.gov" id="cbhost:collect.NuMI_Monitoring:ifbcollectorgpvm02.fnal.gov" checked onchange="colorCB('host:collect.NuMI_Monitoring:ifbcollectorgpvm02.fnal.gov');"
+            >&nbsp;<span id="host:collect.NuMI_Monitoring:ifbcollectorgpvm02.fnal.gov">ifbcollectorgpvm02.fnal.gov</span>
+        
+        
+      
+      </td>
+    
+    </tr>
+  
+    
+    <tr rowspan="3">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:collect.NuMI_Monitoring_8F">&nbsp;<a href="./edit_bundle?b=collect.NuMI_Monitoring_8F">collect.NuMI_Monitoring_8F</a>
+    
+    </td>
+    <td>e,8f</td>
+    <td align="center"><a href="./edit_bundle?b=collect.NuMI_Monitoring_8F">481</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=collect.NuMI_Monitoring_8F">podstvkv&nbsp;03/12/2026</a>
+        
+    </td>
+    <td>root</td>
+    <td>yes</td>
+    
+      <td>short</td>
+      <td>no</td>
+      <td>
+      
+        
+          <input type=hidden name="hostrow:collect.NuMI_Monitoring_8F">
+          
+            <input type="checkbox" name="host:collect.NuMI_Monitoring_8F:dbweb1.fnal.gov" id="cbhost:collect.NuMI_Monitoring_8F:dbweb1.fnal.gov" checked onchange="colorCB('host:collect.NuMI_Monitoring_8F:dbweb1.fnal.gov');"
+            >&nbsp;<span id="host:collect.NuMI_Monitoring_8F:dbweb1.fnal.gov">dbweb1.fnal.gov</span>
+        
+        
+          <br>
+        
+      
+        
+          <input type=hidden name="hostrow:collect.NuMI_Monitoring_8F">
+          
+            <input type="checkbox" name="host:collect.NuMI_Monitoring_8F:ifbcollectorgpvm01.fnal.gov" id="cbhost:collect.NuMI_Monitoring_8F:ifbcollectorgpvm01.fnal.gov" checked onchange="colorCB('host:collect.NuMI_Monitoring_8F:ifbcollectorgpvm01.fnal.gov');"
+            >&nbsp;<span id="host:collect.NuMI_Monitoring_8F:ifbcollectorgpvm01.fnal.gov">ifbcollectorgpvm01.fnal.gov</span>
+        
+        
+          <br>
+        
+      
+        
+          <input type=hidden name="hostrow:collect.NuMI_Monitoring_8F">
+          
+            <input type="checkbox" name="host:collect.NuMI_Monitoring_8F:ifbcollectorgpvm02.fnal.gov" id="cbhost:collect.NuMI_Monitoring_8F:ifbcollectorgpvm02.fnal.gov" checked onchange="colorCB('host:collect.NuMI_Monitoring_8F:ifbcollectorgpvm02.fnal.gov');"
+            >&nbsp;<span id="host:collect.NuMI_Monitoring_8F:ifbcollectorgpvm02.fnal.gov">ifbcollectorgpvm02.fnal.gov</span>
+        
+        
+      
+      </td>
+    
+    </tr>
+  
+    
+    <tr rowspan="4">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:collect.NuMI_Physics">&nbsp;<a href="./edit_bundle?b=collect.NuMI_Physics">collect.NuMI_Physics</a>
+    
+    </td>
+    <td>e,a9,e,500</td>
+    <td align="center"><a href="./edit_bundle?b=collect.NuMI_Physics">106</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=collect.NuMI_Physics">vittone&nbsp;07/12/2016</a>
+        
+    </td>
+    <td>root</td>
+    <td>yes</td>
+    
+      <td>long</td>
+      <td>yes</td>
+      <td>
+      
+        
+          <input type=hidden name="hostrow:collect.NuMI_Physics">
+          
+            <input type="checkbox" name="host:collect.NuMI_Physics:dbweb1.fnal.gov" id="cbhost:collect.NuMI_Physics:dbweb1.fnal.gov" checked onchange="colorCB('host:collect.NuMI_Physics:dbweb1.fnal.gov');"
+            >&nbsp;<span id="host:collect.NuMI_Physics:dbweb1.fnal.gov">dbweb1.fnal.gov</span>
+        
+        
+          <br>
+        
+      
+        
+          <input type=hidden name="hostrow:collect.NuMI_Physics">
+          
+            <input type="checkbox" name="host:collect.NuMI_Physics:dbweb2.fnal.gov" id="cbhost:collect.NuMI_Physics:dbweb2.fnal.gov" onchange="colorCB('host:collect.NuMI_Physics:dbweb2.fnal.gov');"
+            >&nbsp;<span id="host:collect.NuMI_Physics:dbweb2.fnal.gov">dbweb2.fnal.gov</span>
+        
+        
+          <br>
+        
+      
+        
+          <input type=hidden name="hostrow:collect.NuMI_Physics">
+          
+            <input type="checkbox" name="host:collect.NuMI_Physics:ifbcollectorgpvm01.fnal.gov" id="cbhost:collect.NuMI_Physics:ifbcollectorgpvm01.fnal.gov" checked onchange="colorCB('host:collect.NuMI_Physics:ifbcollectorgpvm01.fnal.gov');"
+            >&nbsp;<span id="host:collect.NuMI_Physics:ifbcollectorgpvm01.fnal.gov">ifbcollectorgpvm01.fnal.gov</span>
+        
+        
+          <br>
+        
+      
+        
+          <input type=hidden name="hostrow:collect.NuMI_Physics">
+          
+            <input type="checkbox" name="host:collect.NuMI_Physics:ifbcollectorgpvm02.fnal.gov" id="cbhost:collect.NuMI_Physics:ifbcollectorgpvm02.fnal.gov" checked onchange="colorCB('host:collect.NuMI_Physics:ifbcollectorgpvm02.fnal.gov');"
+            >&nbsp;<span id="host:collect.NuMI_Physics:ifbcollectorgpvm02.fnal.gov">ifbcollectorgpvm02.fnal.gov</span>
+        
+        
+      
+      </td>
+    
+    </tr>
+  
+    
+    <tr rowspan="4">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:collect.NuMI_Physics_1Hz">&nbsp;<a href="./edit_bundle?b=collect.NuMI_Physics_1Hz">collect.NuMI_Physics_1Hz</a>
+    
+    </td>
+    <td>e,8f</td>
+    <td align="center"><a href="./edit_bundle?b=collect.NuMI_Physics_1Hz">40</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=collect.NuMI_Physics_1Hz">podstvkv&nbsp;10/02/2015</a>
+        
+    </td>
+    <td>root</td>
+    <td>yes</td>
+    
+      <td>short</td>
+      <td>yes</td>
+      <td>
+      
+        
+          <input type=hidden name="hostrow:collect.NuMI_Physics_1Hz">
+          
+            <input type="checkbox" name="host:collect.NuMI_Physics_1Hz:dbweb1.fnal.gov" id="cbhost:collect.NuMI_Physics_1Hz:dbweb1.fnal.gov" checked onchange="colorCB('host:collect.NuMI_Physics_1Hz:dbweb1.fnal.gov');"
+            >&nbsp;<span id="host:collect.NuMI_Physics_1Hz:dbweb1.fnal.gov">dbweb1.fnal.gov</span>
+        
+        
+          <br>
+        
+      
+        
+          <input type=hidden name="hostrow:collect.NuMI_Physics_1Hz">
+          
+            <input type="checkbox" name="host:collect.NuMI_Physics_1Hz:dbweb2.fnal.gov" id="cbhost:collect.NuMI_Physics_1Hz:dbweb2.fnal.gov" onchange="colorCB('host:collect.NuMI_Physics_1Hz:dbweb2.fnal.gov');"
+            >&nbsp;<span id="host:collect.NuMI_Physics_1Hz:dbweb2.fnal.gov">dbweb2.fnal.gov</span>
+        
+        
+          <br>
+        
+      
+        
+          <input type=hidden name="hostrow:collect.NuMI_Physics_1Hz">
+          
+            <input type="checkbox" name="host:collect.NuMI_Physics_1Hz:ifbcollectorgpvm01.fnal.gov" id="cbhost:collect.NuMI_Physics_1Hz:ifbcollectorgpvm01.fnal.gov" checked onchange="colorCB('host:collect.NuMI_Physics_1Hz:ifbcollectorgpvm01.fnal.gov');"
+            >&nbsp;<span id="host:collect.NuMI_Physics_1Hz:ifbcollectorgpvm01.fnal.gov">ifbcollectorgpvm01.fnal.gov</span>
+        
+        
+          <br>
+        
+      
+        
+          <input type=hidden name="hostrow:collect.NuMI_Physics_1Hz">
+          
+            <input type="checkbox" name="host:collect.NuMI_Physics_1Hz:ifbcollectorgpvm02.fnal.gov" id="cbhost:collect.NuMI_Physics_1Hz:ifbcollectorgpvm02.fnal.gov" checked onchange="colorCB('host:collect.NuMI_Physics_1Hz:ifbcollectorgpvm02.fnal.gov');"
+            >&nbsp;<span id="host:collect.NuMI_Physics_1Hz:ifbcollectorgpvm02.fnal.gov">ifbcollectorgpvm02.fnal.gov</span>
+        
+        
+      
+      </td>
+    
+    </tr>
+  
+    
+    <tr rowspan="4">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:collector.LArIAT_Monitoring">&nbsp;<a href="./edit_bundle?b=collector.LArIAT_Monitoring">collector.LArIAT_Monitoring</a>
+    
+    </td>
+    <td>e,00</td>
+    <td align="center"><a href="./edit_bundle?b=collector.LArIAT_Monitoring">13</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=collector.LArIAT_Monitoring">podstvkv&nbsp;10/02/2015</a>
+        
+    </td>
+    <td>root</td>
+    <td>yes</td>
+    
+      <td>long</td>
+      <td>yes</td>
+      <td>
+      
+        
+          <input type=hidden name="hostrow:collector.LArIAT_Monitoring">
+          
+            <input type="checkbox" name="host:collector.LArIAT_Monitoring:dbweb1.fnal.gov" id="cbhost:collector.LArIAT_Monitoring:dbweb1.fnal.gov" checked onchange="colorCB('host:collector.LArIAT_Monitoring:dbweb1.fnal.gov');"
+            >&nbsp;<span id="host:collector.LArIAT_Monitoring:dbweb1.fnal.gov">dbweb1.fnal.gov</span>
+        
+        
+          <br>
+        
+      
+        
+          <input type=hidden name="hostrow:collector.LArIAT_Monitoring">
+          
+            <input type="checkbox" name="host:collector.LArIAT_Monitoring:dbweb2.fnal.gov" id="cbhost:collector.LArIAT_Monitoring:dbweb2.fnal.gov" onchange="colorCB('host:collector.LArIAT_Monitoring:dbweb2.fnal.gov');"
+            >&nbsp;<span id="host:collector.LArIAT_Monitoring:dbweb2.fnal.gov">dbweb2.fnal.gov</span>
+        
+        
+          <br>
+        
+      
+        
+          <input type=hidden name="hostrow:collector.LArIAT_Monitoring">
+          
+            <input type="checkbox" name="host:collector.LArIAT_Monitoring:ifbcollectorgpvm01.fnal.gov" id="cbhost:collector.LArIAT_Monitoring:ifbcollectorgpvm01.fnal.gov" checked onchange="colorCB('host:collector.LArIAT_Monitoring:ifbcollectorgpvm01.fnal.gov');"
+            >&nbsp;<span id="host:collector.LArIAT_Monitoring:ifbcollectorgpvm01.fnal.gov">ifbcollectorgpvm01.fnal.gov</span>
+        
+        
+          <br>
+        
+      
+        
+          <input type=hidden name="hostrow:collector.LArIAT_Monitoring">
+          
+            <input type="checkbox" name="host:collector.LArIAT_Monitoring:ifbcollectorgpvm02.fnal.gov" id="cbhost:collector.LArIAT_Monitoring:ifbcollectorgpvm02.fnal.gov" checked onchange="colorCB('host:collector.LArIAT_Monitoring:ifbcollectorgpvm02.fnal.gov');"
+            >&nbsp;<span id="host:collector.LArIAT_Monitoring:ifbcollectorgpvm02.fnal.gov">ifbcollectorgpvm02.fnal.gov</span>
+        
+        
+      
+      </td>
+    
+    </tr>
+  
+    
+    <tr rowspan="4">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:collector.LArTFTimers">&nbsp;<a href="./edit_bundle?b=collector.LArTFTimers">collector.LArTFTimers</a>
+    
+    </td>
+    <td>p,900000</td>
+    <td align="center"><a href="./edit_bundle?b=collector.LArTFTimers">52</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=collector.LArTFTimers">podstvkv&nbsp;10/09/2025</a>
+        
+    </td>
+    <td>root</td>
+    <td>yes</td>
+    
+      <td>long</td>
+      <td>yes</td>
+      <td>
+      
+        
+          <input type=hidden name="hostrow:collector.LArTFTimers">
+          
+            <input type="checkbox" name="host:collector.LArTFTimers:dbweb1.fnal.gov" id="cbhost:collector.LArTFTimers:dbweb1.fnal.gov" checked onchange="colorCB('host:collector.LArTFTimers:dbweb1.fnal.gov');"
+            >&nbsp;<span id="host:collector.LArTFTimers:dbweb1.fnal.gov">dbweb1.fnal.gov</span>
+        
+        
+          <br>
+        
+      
+        
+          <input type=hidden name="hostrow:collector.LArTFTimers">
+          
+            <input type="checkbox" name="host:collector.LArTFTimers:dbweb2.fnal.gov" id="cbhost:collector.LArTFTimers:dbweb2.fnal.gov" onchange="colorCB('host:collector.LArTFTimers:dbweb2.fnal.gov');"
+            >&nbsp;<span id="host:collector.LArTFTimers:dbweb2.fnal.gov">dbweb2.fnal.gov</span>
+        
+        
+          <br>
+        
+      
+        
+          <input type=hidden name="hostrow:collector.LArTFTimers">
+          
+            <input type="checkbox" name="host:collector.LArTFTimers:ifbcollectorgpvm01.fnal.gov" id="cbhost:collector.LArTFTimers:ifbcollectorgpvm01.fnal.gov" checked onchange="colorCB('host:collector.LArTFTimers:ifbcollectorgpvm01.fnal.gov');"
+            >&nbsp;<span id="host:collector.LArTFTimers:ifbcollectorgpvm01.fnal.gov">ifbcollectorgpvm01.fnal.gov</span>
+        
+        
+          <br>
+        
+      
+        
+          <input type=hidden name="hostrow:collector.LArTFTimers">
+          
+            <input type="checkbox" name="host:collector.LArTFTimers:ifbcollectorgpvm02.fnal.gov" id="cbhost:collector.LArTFTimers:ifbcollectorgpvm02.fnal.gov" checked onchange="colorCB('host:collector.LArTFTimers:ifbcollectorgpvm02.fnal.gov');"
+            >&nbsp;<span id="host:collector.LArTFTimers:ifbcollectorgpvm02.fnal.gov">ifbcollectorgpvm02.fnal.gov</span>
+        
+        
+      
+      </td>
+    
+    </tr>
+  
+    
+    <tr rowspan="4">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:collector.MCenter_EndSpill">&nbsp;<a href="./edit_bundle?b=collector.MCenter_EndSpill">collector.MCenter_EndSpill</a>
+    
+    </td>
+    <td>e,36</td>
+    <td align="center"><a href="./edit_bundle?b=collector.MCenter_EndSpill">58</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=collector.MCenter_EndSpill">testuser&nbsp;06/08/2021</a>
+        
+    </td>
+    <td>root</td>
+    <td>yes</td>
+    
+      <td>long</td>
+      <td>yes</td>
+      <td>
+      
+        
+          <input type=hidden name="hostrow:collector.MCenter_EndSpill">
+          
+            <input type="checkbox" name="host:collector.MCenter_EndSpill:dbweb1.fnal.gov" id="cbhost:collector.MCenter_EndSpill:dbweb1.fnal.gov" checked onchange="colorCB('host:collector.MCenter_EndSpill:dbweb1.fnal.gov');"
+            >&nbsp;<span id="host:collector.MCenter_EndSpill:dbweb1.fnal.gov">dbweb1.fnal.gov</span>
+        
+        
+          <br>
+        
+      
+        
+          <input type=hidden name="hostrow:collector.MCenter_EndSpill">
+          
+            <input type="checkbox" name="host:collector.MCenter_EndSpill:dbweb2.fnal.gov" id="cbhost:collector.MCenter_EndSpill:dbweb2.fnal.gov" onchange="colorCB('host:collector.MCenter_EndSpill:dbweb2.fnal.gov');"
+            >&nbsp;<span id="host:collector.MCenter_EndSpill:dbweb2.fnal.gov">dbweb2.fnal.gov</span>
+        
+        
+          <br>
+        
+      
+        
+          <input type=hidden name="hostrow:collector.MCenter_EndSpill">
+          
+            <input type="checkbox" name="host:collector.MCenter_EndSpill:ifbcollectorgpvm01.fnal.gov" id="cbhost:collector.MCenter_EndSpill:ifbcollectorgpvm01.fnal.gov" checked onchange="colorCB('host:collector.MCenter_EndSpill:ifbcollectorgpvm01.fnal.gov');"
+            >&nbsp;<span id="host:collector.MCenter_EndSpill:ifbcollectorgpvm01.fnal.gov">ifbcollectorgpvm01.fnal.gov</span>
+        
+        
+          <br>
+        
+      
+        
+          <input type=hidden name="hostrow:collector.MCenter_EndSpill">
+          
+            <input type="checkbox" name="host:collector.MCenter_EndSpill:ifbcollectorgpvm02.fnal.gov" id="cbhost:collector.MCenter_EndSpill:ifbcollectorgpvm02.fnal.gov" checked onchange="colorCB('host:collector.MCenter_EndSpill:ifbcollectorgpvm02.fnal.gov');"
+            >&nbsp;<span id="host:collector.MCenter_EndSpill:ifbcollectorgpvm02.fnal.gov">ifbcollectorgpvm02.fnal.gov</span>
+        
+        
+      
+      </td>
+    
+    </tr>
+  
+    
+    <tr rowspan="4">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:collector.MCenter_MidSpill">&nbsp;<a href="./edit_bundle?b=collector.MCenter_MidSpill">collector.MCenter_MidSpill</a>
+    
+    </td>
+    <td>e,35</td>
+    <td align="center"><a href="./edit_bundle?b=collector.MCenter_MidSpill">142</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=collector.MCenter_MidSpill">testuser&nbsp;06/08/2021</a>
+        
+    </td>
+    <td>root</td>
+    <td>yes</td>
+    
+      <td>long</td>
+      <td>yes</td>
+      <td>
+      
+        
+          <input type=hidden name="hostrow:collector.MCenter_MidSpill">
+          
+            <input type="checkbox" name="host:collector.MCenter_MidSpill:dbweb1.fnal.gov" id="cbhost:collector.MCenter_MidSpill:dbweb1.fnal.gov" checked onchange="colorCB('host:collector.MCenter_MidSpill:dbweb1.fnal.gov');"
+            >&nbsp;<span id="host:collector.MCenter_MidSpill:dbweb1.fnal.gov">dbweb1.fnal.gov</span>
+        
+        
+          <br>
+        
+      
+        
+          <input type=hidden name="hostrow:collector.MCenter_MidSpill">
+          
+            <input type="checkbox" name="host:collector.MCenter_MidSpill:dbweb2.fnal.gov" id="cbhost:collector.MCenter_MidSpill:dbweb2.fnal.gov" onchange="colorCB('host:collector.MCenter_MidSpill:dbweb2.fnal.gov');"
+            >&nbsp;<span id="host:collector.MCenter_MidSpill:dbweb2.fnal.gov">dbweb2.fnal.gov</span>
+        
+        
+          <br>
+        
+      
+        
+          <input type=hidden name="hostrow:collector.MCenter_MidSpill">
+          
+            <input type="checkbox" name="host:collector.MCenter_MidSpill:ifbcollectorgpvm01.fnal.gov" id="cbhost:collector.MCenter_MidSpill:ifbcollectorgpvm01.fnal.gov" checked onchange="colorCB('host:collector.MCenter_MidSpill:ifbcollectorgpvm01.fnal.gov');"
+            >&nbsp;<span id="host:collector.MCenter_MidSpill:ifbcollectorgpvm01.fnal.gov">ifbcollectorgpvm01.fnal.gov</span>
+        
+        
+          <br>
+        
+      
+        
+          <input type=hidden name="hostrow:collector.MCenter_MidSpill">
+          
+            <input type="checkbox" name="host:collector.MCenter_MidSpill:ifbcollectorgpvm02.fnal.gov" id="cbhost:collector.MCenter_MidSpill:ifbcollectorgpvm02.fnal.gov" checked onchange="colorCB('host:collector.MCenter_MidSpill:ifbcollectorgpvm02.fnal.gov');"
+            >&nbsp;<span id="host:collector.MCenter_MidSpill:ifbcollectorgpvm02.fnal.gov">ifbcollectorgpvm02.fnal.gov</span>
+        
+        
+      
+      </td>
+    
+    </tr>
+  
+    
+    <tr rowspan="4">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:collect.Weather">&nbsp;<a href="./edit_bundle?b=collect.Weather">collect.Weather</a>
+    
+    </td>
+    <td>p,5000</td>
+    <td align="center"><a href="./edit_bundle?b=collect.Weather">4</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=collect.Weather">podstvkv&nbsp;11/06/2020</a>
+        
+    </td>
+    <td>root</td>
+    <td>yes</td>
+    
+      <td>short</td>
+      <td>yes</td>
+      <td>
+      
+        
+          <input type=hidden name="hostrow:collect.Weather">
+          
+            <input type="checkbox" name="host:collect.Weather:dbweb1.fnal.gov" id="cbhost:collect.Weather:dbweb1.fnal.gov" checked onchange="colorCB('host:collect.Weather:dbweb1.fnal.gov');"
+            >&nbsp;<span id="host:collect.Weather:dbweb1.fnal.gov">dbweb1.fnal.gov</span>
+        
+        
+          <br>
+        
+      
+        
+          <input type=hidden name="hostrow:collect.Weather">
+          
+            <input type="checkbox" name="host:collect.Weather:dbweb2.fnal.gov" id="cbhost:collect.Weather:dbweb2.fnal.gov" onchange="colorCB('host:collect.Weather:dbweb2.fnal.gov');"
+            >&nbsp;<span id="host:collect.Weather:dbweb2.fnal.gov">dbweb2.fnal.gov</span>
+        
+        
+          <br>
+        
+      
+        
+          <input type=hidden name="hostrow:collect.Weather">
+          
+            <input type="checkbox" name="host:collect.Weather:ifbcollectorgpvm01.fnal.gov" id="cbhost:collect.Weather:ifbcollectorgpvm01.fnal.gov" checked onchange="colorCB('host:collect.Weather:ifbcollectorgpvm01.fnal.gov');"
+            >&nbsp;<span id="host:collect.Weather:ifbcollectorgpvm01.fnal.gov">ifbcollectorgpvm01.fnal.gov</span>
+        
+        
+          <br>
+        
+      
+        
+          <input type=hidden name="hostrow:collect.Weather">
+          
+            <input type="checkbox" name="host:collect.Weather:ifbcollectorgpvm02.fnal.gov" id="cbhost:collect.Weather:ifbcollectorgpvm02.fnal.gov" checked onchange="colorCB('host:collect.Weather:ifbcollectorgpvm02.fnal.gov');"
+            >&nbsp;<span id="host:collect.Weather:ifbcollectorgpvm02.fnal.gov">ifbcollectorgpvm02.fnal.gov</span>
+        
+        
+      
+      </td>
+    
+    </tr>
+  
+    
+    <tr rowspan="4">
+    <td>
+    
+        <input type="checkbox" name="del_bundle:collect.SBND_MFTU">&nbsp;<a href="./edit_bundle?b=collect.SBND_MFTU">collect.SBND_MFTU</a>
+    
+    </td>
+    <td>q,300000</td>
+    <td align="center"><a href="./edit_bundle?b=collect.SBND_MFTU">128</a></td>
+    <td>
+        
+            <a href="./bundle_history?name=collect.SBND_MFTU">podstvkv&nbsp;01/25/2023</a>
+        
+    </td>
+    <td>SBND</td>
+    <td>yes</td>
+    
+      <td>long</td>
+      <td>yes</td>
+      <td>
+      
+        
+          <input type=hidden name="hostrow:collect.SBND_MFTU">
+          
+            <input type="checkbox" name="host:collect.SBND_MFTU:dbweb1.fnal.gov" id="cbhost:collect.SBND_MFTU:dbweb1.fnal.gov" checked onchange="colorCB('host:collect.SBND_MFTU:dbweb1.fnal.gov');"
+            >&nbsp;<span id="host:collect.SBND_MFTU:dbweb1.fnal.gov">dbweb1.fnal.gov</span>
+        
+        
+          <br>
+        
+      
+        
+          <input type=hidden name="hostrow:collect.SBND_MFTU">
+          
+            <input type="checkbox" name="host:collect.SBND_MFTU:dbweb2.fnal.gov" id="cbhost:collect.SBND_MFTU:dbweb2.fnal.gov" onchange="colorCB('host:collect.SBND_MFTU:dbweb2.fnal.gov');"
+            >&nbsp;<span id="host:collect.SBND_MFTU:dbweb2.fnal.gov">dbweb2.fnal.gov</span>
+        
+        
+          <br>
+        
+      
+        
+          <input type=hidden name="hostrow:collect.SBND_MFTU">
+          
+            <input type="checkbox" name="host:collect.SBND_MFTU:ifbcollectorgpvm01.fnal.gov" id="cbhost:collect.SBND_MFTU:ifbcollectorgpvm01.fnal.gov" checked onchange="colorCB('host:collect.SBND_MFTU:ifbcollectorgpvm01.fnal.gov');"
+            >&nbsp;<span id="host:collect.SBND_MFTU:ifbcollectorgpvm01.fnal.gov">ifbcollectorgpvm01.fnal.gov</span>
+        
+        
+          <br>
+        
+      
+        
+          <input type=hidden name="hostrow:collect.SBND_MFTU">
+          
+            <input type="checkbox" name="host:collect.SBND_MFTU:ifbcollectorgpvm02.fnal.gov" id="cbhost:collect.SBND_MFTU:ifbcollectorgpvm02.fnal.gov" checked onchange="colorCB('host:collect.SBND_MFTU:ifbcollectorgpvm02.fnal.gov');"
+            >&nbsp;<span id="host:collect.SBND_MFTU:ifbcollectorgpvm02.fnal.gov">ifbcollectorgpvm02.fnal.gov</span>
+        
+        
+      
+      </td>
+    
+    </tr>
+    
+                   
+    <tr>
+      <td>
+        <input type="submit" name="delete_bundles" value="Delete selected bundles" onclick="return confirm('Are you sure?');" >
+      </td>
+      <td colspan="7">&nbsp;</td>
+      <td>
+        <input type="submit" name="start_stop" value="Start/Stop Collectors" onclick="return confirmChange();" >
+      </td>
+    </tr>
+  </table>
+</form>
+
+
+
+
+<!--
+APP_URI: /ifbeam/app
+APP_URL: https://dbweb1.fnal.gov:8443/ifbeam/app/GUI/
+MY_PATH: 
+Username: testuser
+GLOBAL_LoginURL: https://dbweb1.fnal.gov:8443/ifbeam/app/login?home_url=https%3A//dbweb1.fnal.gov%3A8443/ifbeam/app/GUI/
+-->
+
+
+<span style="color:gray; float:right; clear:both; position:fixed; bottom:5px; right:10px;"><i>Version: v11.6.13</i></span>
+
+
+</body>
+</html>

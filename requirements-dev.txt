@@ -1,0 +1,7 @@
+-r requirements.txt
+pytest>=7
+pybind11>=2.10
+nbformat
+nbconvert
+ipykernel
+matplotlib

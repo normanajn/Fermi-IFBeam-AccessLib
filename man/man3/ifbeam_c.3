@@ -1,0 +1,76 @@
+.TH IFBEAM_C 3 "2026-12-10" "Fermi-IFBeam-AccessLib 0.1.0" "Library Functions"
+.SH NAME
+ifbeam_c \- C API for the Fermilab IFBeam data server
+.SH SYNOPSIS
+.nf
+.B #include <ifbeam/ifbeam_c.h>
+.sp
+.BI "ifb_client *ifb_client_new(const char *" base_urls ", double " timeout_seconds );
+.BI "ifb_client *ifb_client_new_ex(const char *" base_urls ", double " timeout_seconds ", const char *" naive_tz );
+.BI "void ifb_client_free(ifb_client *" c );
+.sp
+.BI "ifb_dataset *ifb_get_variable(ifb_client *" c ", const char *" var ", const char *" event ", const char *" t );
+.BI "ifb_dataset *ifb_get_variable_series(ifb_client *" c ", const char *" var ", const char *" event ", const char *" t0 ", const char *" t1 );
+.BI "ifb_dataset *ifb_get_bundle(ifb_client *" c ", const char *" bundle ", const char *" t );
+.BI "ifb_dataset *ifb_get_bundle_series(ifb_client *" c ", const char *" bundle ", const char *" t0 ", const char *" t1 );
+.BI "ifb_dataset *ifb_get_event_snapshot(ifb_client *" c ", const char *" event ", const char *" t );
+.BI "long long ifb_last_event_time(ifb_client *" c ", const char *" event );
+.sp
+.BI "size_t ifb_dataset_count(const ifb_dataset *" d );
+.BI "long long ifb_dataset_clock(const ifb_dataset *" d ", size_t " i );
+.BI "const char *ifb_dataset_name(const ifb_dataset *" d ", size_t " i );
+.BI "const char *ifb_dataset_event(const ifb_dataset *" d ", size_t " i );
+.BI "const char *ifb_dataset_units(const ifb_dataset *" d ", size_t " i );
+.BI "size_t ifb_dataset_nvalues(const ifb_dataset *" d ", size_t " i );
+.BI "double ifb_dataset_value(const ifb_dataset *" d ", size_t " i ", size_t " j );
+.BI "void ifb_dataset_free(ifb_dataset *" d );
+.sp
+.B const char *ifb_last_error(void);
+.B long ifb_last_http_status(void);
+.B const char *ifb_version(void);
+.fi
+.sp
+Link with \fB\-lifbeam_access\fR.
+.SH DESCRIPTION
+A thin C wrapper over \fBifbeam_access\fR(3), replacing the legacy
+\fBlibwda\fR/\fBifbeam_c.h\fR functions (\fBgetBundleForInterval\fR etc.).
+.PP
+\fBifb_client_new\fR takes a comma-separated list of base URLs, or NULL for
+\fB$IFBEAM_URL\fR or the built-in hosts; \fItimeout_seconds\fR <= 0 keeps
+the default (60 s). \fBifb_client_new_ex\fR also sets the naive zone:
+\fB"UTC"\fR, \fB"America/Chicago"\fR or \fB"US/Central"\fR; NULL uses
+\fB$IFBEAM_NAIVE_TZ\fR or America/Chicago. An unknown zone (argument or
+environment) makes both constructors return NULL.
+.PP
+Time strings are epoch seconds, ISO-8601 with Z or an offset, \fBnow\fR, or
+relative (\fB\-5m\fR, \fBnow\-1h30m\fR, ...), \fBtoday\fR, \fByesterday\fR, or
+ISO-8601 without an offset, read in the client's naive zone. A NULL or empty \fIt\fR means the latest
+sample.
+.PP
+A dataset is an array of samples. \fBifb_dataset_clock\fR is epoch
+milliseconds (UTC). Strings returned by the accessors are owned by the
+dataset and valid until \fBifb_dataset_free\fR. \fBifb_dataset_value\fR
+returns NaN for an index out of range.
+.SH RETURN VALUE
+Query functions return NULL (or \-1 for \fBifb_last_event_time\fR) on
+failure; \fBifb_last_error\fR describes the failure and
+\fBifb_last_http_status\fR gives the HTTP status (400 for an unknown bundle,
+0 for a network error). Both are per thread. An unknown device yields an
+empty, non-NULL dataset from the series functions.
+.SH THREAD SAFETY
+Clients are immutable after creation and every request uses its own
+libcurl handle, so one client may be shared between threads.
+\fBifb_last_error\fR and \fBifb_last_http_status\fR are thread-local.
+.SH EXAMPLE
+.nf
+ifb_client *c = ifb_client_new(NULL, 30);
+ifb_dataset *d = ifb_get_variable_series(c, "E:TOR101", "e,a9", "\-30s", "now");
+if (!d) { fprintf(stderr, "%s\en", ifb_last_error()); return 1; }
+for (size_t i = 0; i < ifb_dataset_count(d); ++i)
+    printf("%lld %g\en", ifb_dataset_clock(d, i), ifb_dataset_value(d, i, 0));
+ifb_dataset_free(d);
+ifb_client_free(c);
+.fi
+.SH SEE ALSO
+.BR ifbeam_access (3),
+.BR ifbeam-cpp (1)

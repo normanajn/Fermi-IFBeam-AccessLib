@@ -1,0 +1,408 @@
+<!DOCTYPE HTML>
+
+<html>
+
+<head>
+
+<title>IFBeam Data Server</title>
+
+<style type="text/css">
+/*
+    * {
+       margin: 3px;
+       padding: 0;
+    }
+*/
+    body, p, td, th {
+        font-family: arial, verdana, sans;
+        font-size: 10pt;
+        }
+
+    table {
+        border-collapse: collapse;
+        }
+
+    .formatting td, .formatting th {
+        border: 0;
+        }
+
+    td, th {
+        padding: 4px;
+        border: 1px solid #DDD;
+    }
+
+    th {
+        color: gray;
+        background-color: #FAFAFA;
+        }
+
+    td {
+        b-ackground-color: #FFFFFF;
+        }
+
+    .formatting td, .formatting th {
+        border: 0;
+        }
+
+    .comment {
+        color: gray;
+        font-style: italic;
+        }
+
+    .form th {
+        text-align: right;
+        background-color: white;
+        }
+
+    .form td, .form th {
+        padding:3px;
+        border: 0;
+        height: 30px;
+        }
+
+    p.please_wait {
+        color: gray;
+        padding:50px;
+        }
+
+    .datatable th {
+        text-align: right
+        }
+
+    .gray {
+        color: gray
+        }
+
+    p.message {
+        color: red
+        }
+
+    .datatable td {
+        font-family: Courier;
+        text-align: right;
+        border: 0;
+        }
+
+    div.headline {
+        margin-top:10px;
+        margin-bottom:10px;
+        border-bottom: 1px gray solid;
+        font-size: 10pt;
+        font-weight: bold;
+        }
+
+    .alert {
+        background-color: #FAA;
+        }
+
+    table.formatting td, table.formatting th {
+        border: 0;
+        padding: 0px;
+        margin: 0;
+        }
+
+    td.separator {
+        border:0;
+        height: 10px;
+        }
+
+    a.button {
+            text-decoration: none;
+            font-weight:bold;
+            padding:2px;
+            }
+
+
+</style>
+
+<!-- <link rel="stylesheet" href="/ifbeam/static/normalize.css"/> -->
+<!-- <link rel="stylesheet" href="/ifbeam/static/CSS3.css"/>  -->
+<!-- UIkit CSS
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/uikit/3.0.0-rc.20/css/uikit.min.css" />
+-->
+<!-- UIkit JS
+<script src="https://cdnjs.cloudflare.com/ajax/libs/uikit/3.0.0-rc.20/js/uikit.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/uikit/3.0.0-rc.20/js/uikit-icons.min.js"></script>
+-->
+
+
+</head>
+
+
+<body >
+
+
+<h1>IF Beam Data Server</h1>
+<table width=100% class=formatting>
+    <style scoped="">
+        body {
+            font-family: sans-serif;
+        }
+        a {
+            color: grey;
+            font-weight: bold;
+        }
+        a:link {
+            /* color: brown;        */
+            text-decoration: none;
+        }
+        a:visited {
+            text-decoration: none;
+        }
+        a:hover {
+            text-decoration: underline;
+        }
+        a:active {
+            text-decoration: underline;
+        }
+        table {
+            box-shadow: 3px 3px 18px #DDD;
+        }
+    </style>
+    <tr>
+        <td style="padding: 1em 1em 1em 1em;">
+            <a href="/ifbeam/app/">Home</a>&nbsp;|&nbsp;
+            
+            <a href="/ifbeam/app/data_access">Data Access</a>&nbsp;|&nbsp;
+            <a href="/ifbeam/app/Browser">Data Browser</a>&nbsp;|&nbsp;
+            <a href="/ifbeam/app/Dash">Dashboard</a>&nbsp;|&nbsp;
+            <a href="/ifbeam/app/event_monitor">Event Monitor</a>&nbsp;|&nbsp;
+            <a href="/ifbeam/app/a9_monitor" target="_blank">A9 Monitor</a>&nbsp;|&nbsp;
+            <a href="/ifbeam/app/../vmon" target="_blank">Device Monitor</a>&nbsp;|&nbsp;
+            <a href="/ifbeam/app/system_status">System Status</a>&nbsp;|&nbsp;
+            <a href="/ifbeam/app/GUI">Bundles</a>&nbsp;|&nbsp;
+            <a href="/ifbeam/app/../bmon/numimon/Display"> NuMi Charts</a>&nbsp;|&nbsp;
+            <a href="/ifbeam/app/../bmon/bnbmon/Display">BNB Charts</a>&nbsp;|&nbsp;
+            <!-- <a href="/ifbeam/app/../bmon/gm2mon/Display">G-2 Charts</a>&nbsp;|&nbsp; -->
+            <a href="/ifbeam/app/AdminGUI">Admins</a>&nbsp;|&nbsp;<span class=gray>Logged in as testuser</span>&nbsp;<a href="/ifbeam/app/logout">logout</a>
+        </td>
+        <td align="right">
+    </tr>
+</table>
+
+
+<h3>Bundle: NuMI_Muon</h3>
+<p>
+<b>Group:</b>&nbsp;NuMI<br/>
+
+Last Update: <a href="./bundle_history?name=NuMI_Muon">
+                 goodenou 03/09/2015</a>
+
+</p>
+
+<form action="./update_bundle" method="POST">
+
+<table cellspacing=10 cellpadding=10 class=formatting>
+<tr>
+    <td>
+            <input type=hidden name=name value="NuMI_Muon"/>
+            Event:<input name="event" type="text" value="e,a9"/>
+            <br/>Add Devices (one per line):<br/>
+            <textarea name="variables" rows=10></textarea><br/>
+    </td>  
+
+    <td valign=top>
+            <br><br>
+            <input type=hidden name=name value="NuMI_Muon"/>
+            <table>
+                <tr>
+                    <td colspan=10>
+                      &nbsp;Select Devices for Deletion
+                    </td>
+                </tr>
+                <tr>
+                
+                         <td style="font-size:9pt; white-space:nowrap">
+                            <input type="checkbox" name="del_var:E:HP121[]"/>&nbsp;E:HP121[]</td>
+                            
+                    
+                
+                         <td style="font-size:9pt; white-space:nowrap">
+                            <input type="checkbox" name="del_var:E:HPTGT[]"/>&nbsp;E:HPTGT[]</td>
+                            
+                    
+                
+                         <td style="font-size:9pt; white-space:nowrap">
+                            <input type="checkbox" name="del_var:E:MM1GPR"/>&nbsp;E:MM1GPR</td>
+                            
+                    
+                
+                         <td style="font-size:9pt; white-space:nowrap">
+                            <input type="checkbox" name="del_var:E:MM2GPR"/>&nbsp;E:MM2GPR</td>
+                            
+                    
+                
+                         <td style="font-size:9pt; white-space:nowrap">
+                            <input type="checkbox" name="del_var:E:MM3GPR"/>&nbsp;E:MM3GPR</td>
+                            
+                    
+                
+                         <td style="font-size:9pt; white-space:nowrap">
+                            <input type="checkbox" name="del_var:E:MMA1DS[]"/>&nbsp;E:MMA1DS[]</td>
+                            
+                    
+                
+                         <td style="font-size:9pt; white-space:nowrap">
+                            <input type="checkbox" name="del_var:E:MMA1PD[]"/>&nbsp;E:MMA1PD[]</td>
+                            
+                    
+                
+                         <td style="font-size:9pt; white-space:nowrap">
+                            <input type="checkbox" name="del_var:E:MMA2DS[]"/>&nbsp;E:MMA2DS[]</td>
+                            
+                    
+                
+                         <td style="font-size:9pt; white-space:nowrap">
+                            <input type="checkbox" name="del_var:E:MMA2PD[]"/>&nbsp;E:MMA2PD[]</td>
+                            
+                    
+                
+                         <td style="font-size:9pt; white-space:nowrap">
+                            <input type="checkbox" name="del_var:E:MMA3DS[]"/>&nbsp;E:MMA3DS[]</td>
+                            
+                    
+                        
+                            </tr><tr>
+                        
+                    
+                
+                         <td style="font-size:9pt; white-space:nowrap">
+                            <input type="checkbox" name="del_var:E:MMA3PD[]"/>&nbsp;E:MMA3PD[]</td>
+                            
+                    
+                
+                         <td style="font-size:9pt; white-space:nowrap">
+                            <input type="checkbox" name="del_var:E:NSLINA"/>&nbsp;E:NSLINA</td>
+                            
+                    
+                
+                         <td style="font-size:9pt; white-space:nowrap">
+                            <input type="checkbox" name="del_var:E:NSLINB"/>&nbsp;E:NSLINB</td>
+                            
+                    
+                
+                         <td style="font-size:9pt; white-space:nowrap">
+                            <input type="checkbox" name="del_var:E:NSLINC"/>&nbsp;E:NSLINC</td>
+                            
+                    
+                
+                         <td style="font-size:9pt; white-space:nowrap">
+                            <input type="checkbox" name="del_var:E:NSLIND"/>&nbsp;E:NSLIND</td>
+                            
+                    
+                
+                         <td style="font-size:9pt; white-space:nowrap">
+                            <input type="checkbox" name="del_var:E:TRTGTD"/>&nbsp;E:TRTGTD</td>
+                            
+                    
+                
+                         <td style="font-size:9pt; white-space:nowrap">
+                            <input type="checkbox" name="del_var:E:VP118[]"/>&nbsp;E:VP118[]</td>
+                            
+                    
+                
+                         <td style="font-size:9pt; white-space:nowrap">
+                            <input type="checkbox" name="del_var:E:VP119[]"/>&nbsp;E:VP119[]</td>
+                            
+                    
+                
+                         <td style="font-size:9pt; white-space:nowrap">
+                            <input type="checkbox" name="del_var:E:VP121[]"/>&nbsp;E:VP121[]</td>
+                            
+                    
+                
+                         <td style="font-size:9pt; white-space:nowrap">
+                            <input type="checkbox" name="del_var:E:VPTGT[]"/>&nbsp;E:VPTGT[]</td>
+                            
+                    
+                        
+                    
+                
+                </tr>
+            </table>
+    </td>
+</tr>      
+</table>
+
+
+<br><br>
+<table cellspacing=10 cellpadding=10 style="border:1px dotted black;">
+<tr>
+  <td colspan=2>
+      <input type=hidden name=name value="NuMI_Muon"/>
+                  Collectable:<select name="writable">
+                          
+                            <option value="True">True</option>
+                            <option value="False" selected>False</option>
+                          
+                       </select>&nbsp;
+		  Storage:<select name="storage" >
+                          
+			    <option value="" selected></option>
+                            <option value="long">Long</option>
+                            <option value="short">Short</option>
+                          
+                          </select>&nbsp;
+		  UDP:<select name="udp">
+		      
+                        <option value="True" selected>True</option>
+                        <option value="False">False</option>
+                      
+                      </select>&nbsp;
+  </td>
+</tr>
+</table>
+
+<table cellspacing=10 cellpadding=10 class=formatting>
+<tr>
+    <td>
+      <br/>Add a Host:<br/>
+      <input name="hosts" type="text"/>
+      <!--<textarea name="hosts" rows=5></textarea><br/>-->
+    <td valign=top>
+        <br>
+            <table>
+                <tr>
+                    <td colspan=10>
+                      &nbsp;Select Hosts for Deletion
+                    </td>
+                </tr>
+                <tr>
+                
+                </tr>
+            </table>
+    </td>
+</tr>      
+</table>
+
+
+
+
+  <br>
+  Comments:<br>
+  <textarea name="comment" rows=5></textarea><br>
+  <br>
+  
+    
+      <input style="float:left" type="submit" value="Update"/><br/>
+    
+  
+</form>
+
+
+
+
+<!--
+APP_URI: /ifbeam/app
+APP_URL: https://dbweb1.fnal.gov:8443/ifbeam/app/GUI/edit_bundle
+MY_PATH: 
+Username: testuser
+GLOBAL_LoginURL: https://dbweb1.fnal.gov:8443/ifbeam/app/login?home_url=https%3A//dbweb1.fnal.gov%3A8443/ifbeam/app/GUI/edit_bundle
+-->
+
+
+<span style="color:gray; float:right; clear:both; position:fixed; bottom:5px; right:10px;"><i>Version: v11.6.13</i></span>
+
+
+</body>
+</html>

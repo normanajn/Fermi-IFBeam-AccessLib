@@ -1,0 +1,33 @@
+# Events known to the IFBeam Data Browser (2026-12-10), with descriptions.
+# "confidence: inferred" marks descriptions not stated by the server itself.
+# The authoritative live list is `ifbeam catalog events` (needs SSO).
+events:
+  e,a9:          {description: "ACNET clock event $A9 - NuMI beam extraction (per spill)", beamline: NuMI}
+  e,a9,e,500:    {description: "$A9 with a 500 ms delayed readout", beamline: NuMI, confidence: inferred}
+  e,1d:          {description: "ACNET clock event $1D - Booster Neutrino Beam (BNB) extraction", beamline: BNB}
+  e,1d,e,40:     {description: "$1D with a 40 ms delayed readout", beamline: BNB, confidence: inferred}
+  e,00:          {description: "ACNET clock event $00 - accelerator supercycle start", confidence: inferred}
+  e,00,e,4000:   {description: "$00 with a 4000 ms delayed readout", confidence: inferred}
+  e,21:          {description: "ACNET clock event $21"}
+  e,30:          {description: "ACNET clock event $30"}
+  e,30,e,500:    {description: "$30 with a 500 ms delayed readout", confidence: inferred}
+  e,34:          {description: "ACNET clock event $34"}
+  e,35:          {description: "ACNET clock event $35"}
+  e,36:          {description: "ACNET clock event $36"}
+  e,36,e,200:    {description: "$36 with a 200 ms delayed readout", confidence: inferred}
+  e,36,e,500:    {description: "$36 with a 500 ms delayed readout", confidence: inferred}
+  e,86:          {description: "ACNET clock event $86"}
+  e,86,e,5000:   {description: "$86 with a 5000 ms delayed readout", confidence: inferred}
+  e,8f:          {description: "ACNET clock event $8F"}
+  p,3000:        {description: "periodic, every 3 s"}
+  p,5000:        {description: "periodic, every 5 s (e.g. Weather: M:OUTTMP, M:BLOW)"}
+  p,10000:       {description: "periodic, every 10 s"}
+  p,60000:       {description: "periodic, every 60 s"}
+  p,900000:      {description: "periodic, every 15 min"}
+  q,300000:      {description: "periodic (q-type), every 300 s (e.g. SBND_MFTU)", confidence: inferred}
+  1min:          {description: "one-minute periodic collection"}
+  5min:          {description: "five-minute periodic collection"}
+  z,pdune:       {description: "externally fed: ProtoDUNE / CERN beam line (DUNE_CERN_* bundles)", beamline: CERN}
+  z,pdune_mc_data: {description: "externally fed: ProtoDUNE MC data", confidence: inferred}
+  z,bnbmw:       {description: "externally fed: BNB multiwire data", beamline: BNB, confidence: inferred}
+  SetsClient:    {description: "externally fed by a SETS client (MINERvA test-beam bundles)", confidence: inferred}

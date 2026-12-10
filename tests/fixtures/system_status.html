@@ -1,0 +1,997 @@
+<!DOCTYPE HTML>
+
+<html>
+
+<head>
+
+<title>IFBeam Data Server</title>
+
+<style type="text/css">
+/*
+    * {
+       margin: 3px;
+       padding: 0;
+    }
+*/
+    body, p, td, th {
+        font-family: arial, verdana, sans;
+        font-size: 10pt;
+        }
+
+    table {
+        border-collapse: collapse;
+        }
+
+    .formatting td, .formatting th {
+        border: 0;
+        }
+
+    td, th {
+        padding: 4px;
+        border: 1px solid #DDD;
+    }
+
+    th {
+        color: gray;
+        background-color: #FAFAFA;
+        }
+
+    td {
+        b-ackground-color: #FFFFFF;
+        }
+
+    .formatting td, .formatting th {
+        border: 0;
+        }
+
+    .comment {
+        color: gray;
+        font-style: italic;
+        }
+
+    .form th {
+        text-align: right;
+        background-color: white;
+        }
+
+    .form td, .form th {
+        padding:3px;
+        border: 0;
+        height: 30px;
+        }
+
+    p.please_wait {
+        color: gray;
+        padding:50px;
+        }
+
+    .datatable th {
+        text-align: right
+        }
+
+    .gray {
+        color: gray
+        }
+
+    p.message {
+        color: red
+        }
+
+    .datatable td {
+        font-family: Courier;
+        text-align: right;
+        border: 0;
+        }
+
+    div.headline {
+        margin-top:10px;
+        margin-bottom:10px;
+        border-bottom: 1px gray solid;
+        font-size: 10pt;
+        font-weight: bold;
+        }
+
+    .alert {
+        background-color: #FAA;
+        }
+
+    table.formatting td, table.formatting th {
+        border: 0;
+        padding: 0px;
+        margin: 0;
+        }
+
+    td.separator {
+        border:0;
+        height: 10px;
+        }
+
+    a.button {
+            text-decoration: none;
+            font-weight:bold;
+            padding:2px;
+            }
+
+
+</style>
+
+<!-- <link rel="stylesheet" href="/ifbeam/static/normalize.css"/> -->
+<!-- <link rel="stylesheet" href="/ifbeam/static/CSS3.css"/>  -->
+<!-- UIkit CSS
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/uikit/3.0.0-rc.20/css/uikit.min.css" />
+-->
+<!-- UIkit JS
+<script src="https://cdnjs.cloudflare.com/ajax/libs/uikit/3.0.0-rc.20/js/uikit.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/uikit/3.0.0-rc.20/js/uikit-icons.min.js"></script>
+-->
+
+
+<!-- <meta http-equiv="refresh" content="1800"> -->
+
+<!-- <script type="text/javascript" src="https://www.google.com/jsapi"></script> -->
+<script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
+<script type="text/javascript">
+    google.charts.load('current', {'packages':['corechart']});
+    google.setOnLoadCallback(
+          function() {
+
+            Charts = new ChartList("https://dbdata3vm.fnal.gov:9443/ifbeam/data", chart_descriptions, 400, 240);
+
+            function autorefresh_charts()
+            {
+                setTimeout("autorefresh_charts()", 180*1000.0);
+                var auto = document.getElementById("auto_refresh_box");
+                //alert("auto is "+auto+" "+auto.checked);
+                if( auto != null && auto.checked )
+                    Charts.update_all_charts();
+            }
+
+            autorefresh_charts();
+
+            function autorefresh_event()
+            {
+                setTimeout(autorefresh_event, 20000.0);
+                var auto = document.getElementById("auto_refresh_box");
+                //alert("auto is "+auto+" "+auto.checked);
+                if (auto != null && auto.checked) {
+                    refresh_data();
+    //                tstamps_processing();
+                    tstamps_processing.call([$("#event_mon_data"), $("#event_mon_errors")]);
+                    checkUpdate('collectors_mon_data', 'cmon_update');
+                    checkUpdate('event_mon_data', 'emon_update');
+                    checkUpdate('a9_counters', 'a9cnt_update');
+                    checkUpdate('repl_monitor', 'repl_update');
+                    checkUpdate('skewed_timestamps', 'skewed_ts_update');
+                }
+            }
+
+            autorefresh_event();
+          }
+    );
+</script>
+
+<meta http-equiv="refresh" content="600">
+
+    <style type="text/css">
+        table.dashboard
+        {
+            border-collapse: separate;
+            border-spacing: 10px;
+        }
+
+            .dashboard td.chart
+        {
+            height:260;
+            width:420;
+            padding:5;
+            text-align: center;
+            vertical-align: middle;
+            color: gray;
+        }
+
+        div.container {
+            position:relative;
+            overflow-x:auto;
+            overflow-y:hidden;
+            white-space: nowrap;
+        }
+
+        div.container > div.inline {
+            display: inline-block;
+            vertical-align: top;
+            margin:10px 30px 10px 1px;
+        }
+
+        div.inline > table {
+            width: 100%;
+        }
+    </style>
+
+
+<!--    <link rel="stylesheet" href="/ifbeam/static/CSS3.css"/> -->
+<script type="text/javascript" src="/ifbeam/static/jquery-1.10.2.min.js"></script>
+<script type="text/javascript" src="/ifbeam/static/xml_request.js"></script>
+<script type="text/javascript" src="/ifbeam/static/jintervals-0.7-min.js"></script>
+<script type="text/javascript" src="/ifbeam/static/utils.js"></script>
+
+<script type="text/javascript" src="/ifbeam/static/chart_lib.js"></script>
+<script type="text/javascript" src="/ifbeam/static/quickview_chart_definitions.js"></script>
+
+<script type="text/javascript">
+
+    event_monitor_data = null
+    data_request = null
+    json_invoker = null
+    restart_data = null;
+    files = {}
+
+    data = null
+    last_tstamps = {}
+    ts_emsgs = []
+
+/*
+    function UDP_timestamps(json)
+    {
+        for (var i = 0; i < json.length; i++) {
+            var d = json[i]
+            if (!last_tstamps[d.event]) {
+                last_tstamps[d.event] = [[-1,-1], [-1,-1], [-1,-1]]
+            }
+            last_tstamps[d.event][0] = [d.timestamp*1000, d.delay]
+        }
+    }
+*/
+
+    function new_UDP_timestamps(json)
+    {
+        var events = json.Collector.event
+        for (var evname in events) {
+            var d = events[evname]
+            d = d[d.length-1]
+            if (!last_tstamps[evname]) {
+                last_tstamps[evname] = [[-1,-1], [-1,-1], [-1,-1]]
+            }
+            //var now = new Date().getTime()
+            //now *= 0.001
+            var now = json.__origin__.t
+            var delay = now - d.data.t
+            last_tstamps[evname][0] = [d.data.t*1000, delay]
+        }
+    }
+
+
+    function DB_timestamps(json)
+    {
+        ts_emsgs = []
+        for (var i = 0; i < json.length; i++) {
+            var d = json[i]
+            if (!last_tstamps[d.event]) {
+                last_tstamps[d.event] = [[-1,-1], [-1,-1], [-1,-1]]
+            }
+            if (d.type == 'realtime') {
+                last_tstamps[d.event][1] = [d.timestamp, (d.received-d.timestamp)*0.001]
+            }
+            else if (d.type == 'historical') {
+                last_tstamps[d.event][2] = [d.timestamp, (d.received-d.timestamp)*0.001]
+            }
+            if (d.error)
+                ts_emsgs.push(d.error)
+        }
+        $(this).attr("update",new Date().getTime())
+    }
+
+
+    function tstamps_processing()
+    {
+        var html = ""
+
+        for (var ev in last_tstamps) {
+
+            if (ev.indexOf('ERROR') > -1)
+                continue
+
+            var d = last_tstamps[ev]
+
+            var d0 = d[0]
+            var d1 = d[1]
+            var d2 = d[2]
+
+            var clc = "normal"
+            var clr = "normal"
+            var clh = "normal"
+            if (d0[1] > 60 || d0[0] < 0) clc = "red"
+            if (d1[1] > 300 || d1[0] < 0) clr = "red"
+            if (d2[1] > 1800 || d2[0] < 0) clh = "red"
+
+            html += '<tr>' +
+                '<td>{0}</td>'.format(ev) +
+                '<td class="{0}">'.format(clc) +
+                    ((d0[1]>0) ? '{0} ago '.format(customInterval(d0[1])) : " ")
+            if (d0[1]<0 || d0[1]>1800) {
+                html += ((d0[0]>0) ? '({0})'.format(customDate(d0[0])) : "N/A")
+            }
+
+            html += "</td>" +
+                    '<td class="{0}">'.format(clr) +
+                    ((d1[1]>0) ? '{0} ago '.format(customInterval(d1[1])) : " ")
+            if (d1[1]<0 || d1[1]>1800)
+                html += ((d1[0]>0) ? '({0})'.format(customDate(d1[0])) : "N/A")
+
+            html += "</td>" +
+                    '<td class="{0}">'.format(clh) +
+                    ((d2[1]>0) ? '{0} ago '.format(customInterval(d2[1])) : " ")
+            if (d2[1]<0 || d2[1]>1800)
+                html += ((d2[0]>0) ? '({0})'.format(customDate(d2[0])) : "N/A")
+
+            html += '</td>' +
+                    '</tr>';
+        }
+        var errs = ''
+        for (var i in ts_emsgs) {
+            errs += '<pre>{0}</pre>'.format(ts_emsgs[i])
+        }
+        $(this[0]).parent().parent().find("h4").css({opacity: 0}).animate({opacity: 1}, 999)
+        $(this[0]).html(html)
+        //splash(this[0])
+        $(this[1]).html(errs)
+        last_tstamps = {}
+        ts_emsgs = []
+    }
+
+/*
+    function heartbeats_processing(lst)
+    {
+        var html = ""
+        for (var i = 0; i < lst.length; i++)
+        {
+            var d = lst[i];
+            var c = d.collectors;
+
+            for (var j = 0; j < c.length; j++) {
+                var cj = c[j]
+                var tm = cj.timestamp
+                var dt = cj.now - tm
+                var sclass = (dt < 10) ? "normal" : "red";
+
+                html +=
+                    '<tr>' +
+                    '<td>{0}</td>'.format(d.host) +
+                    '<td>{0}</td>'.format(cj.name) +
+                    '<td class="{0}">'.format(sclass) +
+                    ((dt > 10) ? "{0} ago".format(customInterval(dt)) : "Running") +
+                    '</td>' +
+                    '</tr>';
+            }
+        }
+        $(this).attr("update", new Date().getTime())
+        $(this).html(html)
+    }
+*/
+
+    function invoker_state_of_collector(host, coll)
+    {
+        var color = "normal";
+        var state = "";
+        if (json_invoker != null && json_invoker.Collector != null) {
+            var hosts = json_invoker.Collector.status.invoker;
+            for (var ihost in hosts) {
+              if (host == ihost) {
+                var collectors = hosts[ihost][0].data;
+                for (var cname in collectors) {
+                  if (cname == coll) {
+                    var d = collectors[cname];
+                    state = d.state;
+                    if (d.state == "CFG Change")
+                        color = "yellow";
+                    else if (d.state == "Starting")
+                        color = "yellow";
+                    else if (d.state == "Stopping(SIGINT)")
+                        color = "yellow";
+                    else if (d.state == "Stopping(SIGKILL)")
+                        color = "orange";
+                    else if (d.state == "Dead")
+                        color = "red";
+                   }
+                 }
+               }
+             }
+        }
+        return {color: color, state: state};
+    }
+
+    function is_restart_disabled(host, coll)
+    {
+        // Ensure user is in control group and collector is not restarting
+        var disabled = true;
+        if (restart_data != null) {
+            if (restart_data.control == true) {
+                disabled = false;
+                hostBundles = restart_data.host_bundles;
+                name = host + ":" + coll;
+                for (var cnt=0; cnt < hostBundles.length; cnt++) {
+                    if (hostBundles[cnt] == name) {
+                        disabled = true;
+                    }
+                }
+            }
+        }
+        return disabled;
+    }
+
+    function new_HB_processing(lst)
+    {
+        var html = ""
+        var hosts = lst.Collector.status.ping   // all pings
+
+        for (var ihost in hosts)                // for each host in pings
+        {
+            var cc = hosts[ihost]               // all collectors data for host
+            var ff = files[ihost]               // all collectors data for host
+
+            var fname = null                    // File name
+            var nev = null                      // Number of events
+            var closed = null                   // Closing time
+
+            for (var icoll in cc) {             // for each collector on host
+                var d = cc[icoll][0]            // collector data
+                //var now = new Date().getTime();
+                //now *= 0.001
+                var now = lst.__origin__.t
+                var dt = now - d.data.t         // delta t between receiving and sending
+                var sclass = (dt < 10) ? "normal" : "red";
+                var fclass = "normal";
+                if (ff) {
+                    var f = ff[icoll]           // File list for collector on current host
+                    if (f)
+                        f = f[0]                // Get first element
+                    if (f && f.data) {          // If not empty
+                        //fname  = f.data.name    //  get name
+                        nev    = f.data.nev     //  get number of events
+                        closed = f.data.t       //  get closing time
+                        fclass = (now-closed < 600) ? "normal" : "red";
+                    } else {
+                        nev    = null
+                        closed = null
+                        fclass = "red"
+                    }
+                }
+
+                // ihost & icoll are reversed this should be corrected
+                ahost = icoll + ".fnal.gov";
+                acoll = ihost;
+                inv = invoker_state_of_collector(ahost, acoll)
+                heartbeat = '<span class="{0}">'.format(sclass) +
+                    ((dt > 10) ? "{0} ago".format(customInterval(dt)) : "Running") + '</span>' +
+                    '/<span class="{0}">{1}'.format(inv.color,inv.state) + "</span>"
+
+                cbname = 'restart_collector:' + acoll + ':' + ahost;
+                cbfunction = "saveRestartCB('" + cbname + "');"
+                ckbox = '<input type="checkbox" name="' + cbname + '" id="' + cbname + '" onchange="' + cbfunction + '"';
+
+                if (is_restart_disabled(ahost,acoll))
+                    ckbox = ckbox + ' disabled="disabled"';
+                ckbox = ckbox + " />";
+
+                html +=
+                    '<tr>' +
+                    '<td>{0}</td>'.format(ihost) +
+                    '<td>{0}</td>'.format(icoll) +
+                    '<td>' + heartbeat + '</td>' +
+                    //'<td>{0}</td>'.format(fname ? fname : "N/A") +
+                    '<td class={0}>{1}</td>'.format(fclass, nev ? nev : "N/A") +
+                    '<td class={0}>{1}</td>'.format(fclass, closed ? customDate(closed*1000) : "N/A") +
+                    '<td>' + ckbox + '</td>' +
+                    '</tr>';
+            }
+        }
+
+        if (restart_data.control == true) {
+            document.getElementById("restart_button").disabled = false;
+            document.getElementById("restart_button2").disabled = false;
+        }
+
+        $(this).attr("update", new Date().getTime())
+        $(this).parent().parent().find("h4").css({opacity: 0}).animate({opacity: 1}, 999)
+        $(this).html(html)
+    }
+
+    var restartArray = Array();
+    function saveRestartCB(id)
+    {
+      if (id in restartArray) {
+        delete restartArray[id];
+      }
+      else {
+        restartArray[id] = id;
+      }
+    }
+
+    function confirmRestart()
+    {
+      var msg = "WARNING\n\nThe collectors listed below will be restarted.  Please allow a few minutes for the restart.\n\n";
+      var nodeMsg = ""
+      for (host in restartArray)
+      {
+        var parts = host.split(":");
+        nodeMsg += parts[1] + " " + parts[2] + "\n";
+      }
+      if (nodeMsg == "") {
+        alert("No collector is set to be restarted!");
+        return false;
+      }
+      return confirm(msg+nodeMsg);
+    }
+
+    function file_data_processing(lst)
+    {
+        files = lst.Collector.status.file       // all files
+/*
+        for (var ih in files)                   // for each host in files
+        {
+            var cc = files[ih]                  // all collectors for host
+
+            for (var cj in cc) {                // for each collector in host
+                var d = cc[cj][0]               // collector data
+                console.log("name="+d.data.name)
+                console.log("nev="+d.data.nev)
+                console.log("t="+d.data.t)
+            }
+        }
+        $(this).attr("update", new Date().getTime())
+        //$(this).html(html)
+*/
+    }
+
+/*
+    function event_data_received(json)
+    {
+        UDP_timestamps(json)
+    }
+*/
+
+    function new_event_data_received(json)
+    {
+        new_UDP_timestamps(json)
+    }
+
+/*
+    function heartbeat_data_received(json)
+    {
+        heartbeats_processing.call($("#collectors_mon_data"), json)
+    }
+*/
+
+    function invoker_data_received(json)
+    {
+        json_invoker = json
+    }
+
+    function restart_permissions_data_received(json)
+    {
+        restart_data = json;
+    }
+
+    function new_HB_data_received(json)
+    {
+        new_HB_processing.call($("#collectors_mon_data"), json)
+    }
+
+
+    function file_data_received(json)
+    {
+        file_data_processing.call($("#collectors_mon_data"), json)
+    }
+
+
+    function repl_data(json)
+    {
+        var lst = {}
+        var html = ""
+        rd_emsgs = []
+
+        for (var i = 0; i < json.length; i++) {
+            var d = json[i]
+            var host = '{0} ({1})'.format(d.role, d.host.split('.')[0])
+
+            if (!lst[host]) lst[host] = [0,0]
+
+            if (d.type == 'realtime')
+                lst[host][0] = (d.received-d.timestamp)*.001
+            if (d.type == 'historical')
+                lst[host][1] = (d.received-d.timestamp)*.001
+            if (d.error)
+                rd_emsgs.push(d.error)
+        }
+
+        var hosts = Object.keys(lst)
+        var host1 = hosts[0]
+        var host2 = hosts[1]
+
+        for (var host in lst) {
+            html += "<tr>" +
+                '<td>' + host + '</td>'
+            if (isNaN(lst[host][0])) {
+                html += '<td class="red">N/A</td>'
+            } else {
+                html += '<td>{0}s</td>'.format((lst[host][0]).toFixed(2))
+            }
+            if (isNaN(lst[host][1])) {
+                html += '<td class="red">N/A</td>'
+            } else {
+                html += '<td>{0}s</td>'.format((lst[host][1]).toFixed(2))
+            }
+            html += '</tr>'
+        }
+        var val0 = Math.abs(lst[host2][0]-lst[host1][0]).toFixed(2)
+        var val1 = Math.abs(lst[host2][1]-lst[host1][1]).toFixed(2)
+
+        html += "<tr>" +
+                "<td></td>"
+        if (isNaN(val0)) {
+            html += '<td class="red"> Replication lag N/A</td>'
+        } else {
+            var dclass0 = (val0 > 10) ? "red" : "normal";
+            html += '<td class="{0}"> Replication lag {1}s</td>'.format(dclass0, val0)
+        }
+        if (isNaN(val1)) {
+            html += '<td class="red"> Replication lag N/A</td>'
+        } else {
+            var dclass1 = (val1 > 300) ? "red" : "normal";
+            html += '<td class="{0}"> Replication lag {1}s</td>'.format(dclass1, val1)
+        }
+           html += '</tr>'
+        var errs = ''
+        for (var i in rd_emsgs) {
+            errs += '<pre>{0}</pre>'.format(rd_emsgs[i])
+        }
+        $(this).attr("update",new Date().getTime())
+        $(this).parent().parent().find("h4").css({opacity: 0}).animate({opacity: 1}, 999)
+        $(this).html(html)
+        //splash(this)
+        $("#repl_monitor_errors").html(errs)
+        rd_emsgs = []
+    }
+
+
+    function counters_received(json)
+    {
+        var el = $(this)
+        var sclass = "normal"
+        if ((json.data_logger_count - json.ifbeam_db_count) > 100) sclass = "red"
+        if (json.error) sclass = "red"
+        var html = '<tr><td>{0}</td><td class="{1}">{2}</td></tr>'.format(json.data_logger_count,sclass,json.ifbeam_db_count)
+        var errs = ''
+        if (json.error) {
+            for (var i in json.error)
+                errs += '<pre>{0}</pre>'.format(json.error[i])
+        }
+        $(this).attr("update",new Date().getTime())
+        $(this).parent().parent().find("h4").css({opacity: 0}).animate({opacity: 1}, 999)
+        $(this).html(html)
+        //splash(this)
+        $("#a9_counter_errors").html(errs)
+    }
+
+
+    function skewed_timestamps(json, status)
+    {
+        var now = (json.__origin__) ? json.__origin__.t : Date.now()/1000;
+
+        var tint = json.window;
+        var data = json.data;
+        var html = ""
+        for (var i in data) {
+            var o = data[i];
+            var dt = now - o.max_store_time;
+            //var rd = (dt < 3600) ? parseInt((3600-dt)/225).toString(16) : "0";
+            var rd = (dt < 3600) ? "red" : "normal";
+            html += "<tr class='{0}'>".format(rd) +
+                "<td>{0}</td><td>{1}</td><td>{2}</td>".format(o.event, o.device, o.count) +
+                "<td>{2}</td>".format(customDate(o.min_clock), customDate(o.max_clock), customDate(o.max_store_time*1000)) +
+                "</tr>";
+        }
+        if (html=="") {
+            html += '<tr><td colspan="6">No recent data</td></tr>';
+        }
+        $(this).attr("update",new Date().getTime());
+        $(this).parent().parent().find("h4").css({opacity: 0}).animate({opacity: 1}, 999);
+        $(this).html(html);
+    }
+
+    function refresh_data()
+    {
+        data_request = XMLRequest("/ifbeam/memdb/get/Collector/event/*", {data_received: new_event_data_received}, false);
+
+        data_request = XMLRequest("/ifbeam/memdb/get/Collector/status/file/*", {data_received: file_data_received}, false);
+
+        data_request = XMLRequest("/ifbeam/memdb/get/Collector/status/invoker/*", {data_received: invoker_data_received}, false);
+
+        data_request = XMLRequest("/ifbeam/app/restart_permissions", {data_received: restart_permissions_data_received}, false);
+
+        data_request = XMLRequest("/ifbeam/memdb/get/Collector/status/ping/*", {data_received: new_HB_data_received}, false);
+
+        var now = Math.floor(Date.now()/5000);
+        var receiver = $("#repl_monitor")
+        receiver.data_received = repl_data
+        data_request = XMLRequest("/ifbeam/app/monitor_standby?_="+now, receiver);
+
+        receiver = $("#a9_counters")
+        receiver.data_received = counters_received
+        data_request = XMLRequest("https://dbdata3vm.fnal.gov:9443/ifbeam/data/counts_db_data_logger?w=1h&_="+now, receiver);
+
+        receiver = $("#event_mon_data")
+        receiver.data_received = DB_timestamps
+        data_request = XMLRequest("/ifbeam/app/get_event_timestmaps", receiver, false);
+
+        // Skewed timestamps processing
+        receiver = $("#skewed_timestamps");
+        receiver.data_received = skewed_timestamps;
+        now = Math.floor(Date.now()/60000);
+        data_request = XMLRequest("https://dbdata3vm.fnal.gov:9443/ifbeam/data/out_of_time_data?window=86400&_="+now, receiver);
+    }
+
+
+    function checkUpdate(eidp, eidc) {
+        var elp = $('#'+eidp)
+        var elc = $('#'+eidc)
+        if (elp.attr("update")) {
+            var upd = elp.attr("update")
+            var delta = new Date().getTime()
+            delta -= upd
+            //console.log("update="+upd+" delta="+delta, "f: "+customDate(upd))
+            delta *= 0.001
+            elc.html('Last update {0} ({1}s ago)'.format(customDate(upd), delta.toFixed(1)))
+            if (delta > 30.0 && delta < 180.0) {
+                goYellow(eidc);   elc.show()
+            } else if (delta >= 180.0) {
+                goRed(eidc);      elc.show()
+            } else {
+                goBlack(eidc);    elc.hide()
+            }
+        }
+    }
+
+</script>
+
+<style type="text/css">
+    .yellow {
+        background-color: #FFA;
+    }
+    .orange {
+        background-color: #FFA500;
+        font-weight:bold;
+        }
+    .red {
+        background-color: #FAA;
+        font-weight:bold;
+    }
+</style>
+
+
+
+</head>
+
+
+<body >
+
+
+<h1>IF Beam Data Server</h1>
+<table width=100% class=formatting>
+    <style scoped="">
+        body {
+            font-family: sans-serif;
+        }
+        a {
+            color: grey;
+            font-weight: bold;
+        }
+        a:link {
+            /* color: brown;        */
+            text-decoration: none;
+        }
+        a:visited {
+            text-decoration: none;
+        }
+        a:hover {
+            text-decoration: underline;
+        }
+        a:active {
+            text-decoration: underline;
+        }
+        table {
+            box-shadow: 3px 3px 18px #DDD;
+        }
+    </style>
+    <tr>
+        <td style="padding: 1em 1em 1em 1em;">
+            <a href="/ifbeam/app/">Home</a>&nbsp;|&nbsp;
+            
+            <a href="/ifbeam/app/data_access">Data Access</a>&nbsp;|&nbsp;
+            <a href="/ifbeam/app/Browser">Data Browser</a>&nbsp;|&nbsp;
+            <a href="/ifbeam/app/Dash">Dashboard</a>&nbsp;|&nbsp;
+            <a href="/ifbeam/app/event_monitor">Event Monitor</a>&nbsp;|&nbsp;
+            <a href="/ifbeam/app/a9_monitor" target="_blank">A9 Monitor</a>&nbsp;|&nbsp;
+            <a href="/ifbeam/app/../vmon" target="_blank">Device Monitor</a>&nbsp;|&nbsp;
+            <a href="/ifbeam/app/system_status">System Status</a>&nbsp;|&nbsp;
+            <a href="/ifbeam/app/GUI">Bundles</a>&nbsp;|&nbsp;
+            <a href="/ifbeam/app/../bmon/numimon/Display"> NuMi Charts</a>&nbsp;|&nbsp;
+            <a href="/ifbeam/app/../bmon/bnbmon/Display">BNB Charts</a>&nbsp;|&nbsp;
+            <!-- <a href="/ifbeam/app/../bmon/gm2mon/Display">G-2 Charts</a>&nbsp;|&nbsp; -->
+            <a href="/ifbeam/app/AdminGUI">Admins</a>&nbsp;|&nbsp;<span class=gray>Logged in as testuser</span>&nbsp;<a href="/ifbeam/app/logout">logout</a>
+        </td>
+        <td align="right">
+    </tr>
+</table>
+
+
+<h2>Dashboard</h2>
+
+<h3>System Status</h3>
+
+<input type=checkbox id="auto_refresh_box" checked=checked/>Auto-refresh
+<a href="javascript:Charts.update_all_charts()">refresh now</a>
+
+<table class=dashboard>
+    <tr>
+        <td class=chart colspan=1>
+            <div  id="multi_event_frequency_day_chart"><img src="/ifbeam/static/rotating_wheel.gif"/></div>
+        </td>
+
+        <td class=chart id="outtmp_chart"><img src="/ifbeam/static/rotating_wheel.gif"/></td>
+    </tr>
+</table>
+
+
+<div class="container">
+
+    <div class="inline">
+        <h4>Collector Heartbeats</h4>
+        <span id="cmon_update" style="display:none;"></span>
+        <form action="./restart_collector" method="POST">
+        <table>
+            <thead>
+                <tr>
+                    <th>Collector</th> <th>Host</th> <th>Heartbeat</th> <th># Events/File</th> <th>File Closed at</th>
+                    <th><input id="restart_button2" type="submit" name="restart_collector" disabled="disabled" value="Restart" onclick="return confirmRestart();" /></th>
+                </tr>
+            </thead>
+            <tfoot>
+                <tr>
+                    <td colspan=5>&nbsp</td>
+                    <td><input id="restart_button" type="submit" name="restart_collector" disabled="disabled" value="Restart" onclick="return confirmRestart();" /></td>
+                </tr>
+            </tfoot>
+            <tbody id="collectors_mon_data">
+            </tbody>
+        </table>
+        </form>
+    </div>
+
+    <div class="inline">
+        <div class="inline">
+            <h4>Last Event Timestamps</h4>
+            <span id="emon_update" style="display:none;"></span>
+            <table>
+                <thead>
+                  <tr>
+                    <th>Event</th> <th>Collector</th> <th>Realtime DB</th> <th>Historical DB</th>
+                  </tr>
+                </thead>
+                <tbody id="event_mon_data">
+                </tbody>
+            </table>
+            <div id="event_mon_errors" class="yellow"></div>
+        </div>
+
+
+        <div class="inline">
+            <h4>Last Hour A9 Counters</h4>
+            <span id="a9cnt_update" style="display:none;"></span>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Event Logger</th><th>IFBeam Database</th>
+                    </tr>
+                </thead>
+                <tbody id="a9_counters">
+                </tbody>
+            </table>
+            <div id="a9_counter_errors" class="yellow"></div>
+        </div>
+
+
+        <div class="inline">
+            <h4>Data Replication Status</h4>
+            <span id="repl_update" style="display:none;"></span>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Host</th>
+                        <th>R/T DB Latency</th>
+                        <th>Historical DB Latency</th>
+                    </tr>
+                </thead>
+                <tbody id="repl_monitor">
+                </tbody>
+            </table>
+            <div id="repl_monitor_errors" class="yellow"></div>
+        </div>
+
+
+        <div class="inline">
+            <h4>Out of Time Data for 24 hours (Error count per (event, device))</h4>
+            <span id="skewed_ts_update" style="display:none;"></span>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Event</th>
+                        <th>Device</th>
+                        <th>Count</th>
+                        <!-- <th>Clock Min</th>
+                        <th>Clock Max</th> -->
+                        <th>Last Seen</th>
+                    </tr>
+                </thead>
+                <tbody id="skewed_timestamps">
+                </tbody>
+            </table>
+            <div id="skewed_timestamps_errors" class="yellow"></div>
+        </div>
+    </div>
+</div>
+
+<script type="text/javascript">
+/*
+        var Charts = new ChartList("https://dbdata3vm.fnal.gov:9443/ifbeam/data", chart_descriptions, 400, 240);
+
+
+        function autorefresh_charts()
+        {
+            setTimeout("autorefresh_charts()", 180*1000.0);
+            var auto = document.getElementById("auto_refresh_box");
+            //alert("auto is "+auto+" "+auto.checked);
+            if( auto != null && auto.checked )
+                Charts.update_all_charts();
+        }
+
+        autorefresh_charts();
+
+
+        function autorefresh_event()
+        {
+            setTimeout(autorefresh_event, 20000.0);
+            var auto = document.getElementById("auto_refresh_box");
+            //alert("auto is "+auto+" "+auto.checked);
+            if (auto != null && auto.checked) {
+                refresh_data();
+//                tstamps_processing();
+                tstamps_processing.call([$("#event_mon_data"), $("#event_mon_errors")]);
+                checkUpdate('collectors_mon_data', 'cmon_update');
+                checkUpdate('event_mon_data', 'emon_update');
+                checkUpdate('a9_counters', 'a9cnt_update');
+                checkUpdate('repl_monitor', 'repl_update');
+                checkUpdate('skewed_timestamps', 'skewed_ts_update');
+            }
+        }
+
+        autorefresh_event();
+*/
+</script>
+
+
+
+
+<!--
+APP_URI: /ifbeam/app
+APP_URL: https://dbweb1.fnal.gov:8443/ifbeam/app/system_status
+MY_PATH: 
+Username: testuser
+GLOBAL_LoginURL: https://dbweb1.fnal.gov:8443/ifbeam/app/login?home_url=https%3A//dbweb1.fnal.gov%3A8443/ifbeam/app/system_status
+-->
+
+
+<span style="color:gray; float:right; clear:both; position:fixed; bottom:5px; right:10px;"><i>Version: v11.6.13</i></span>
+
+
+</body>
+</html>

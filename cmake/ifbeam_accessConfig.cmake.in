@@ -1,0 +1,5 @@
+@PACKAGE_INIT@
+include(CMakeFindDependencyMacro)
+find_dependency(CURL)
+include("${CMAKE_CURRENT_LIST_DIR}/ifbeam_accessTargets.cmake")
+check_required_components(ifbeam_access)

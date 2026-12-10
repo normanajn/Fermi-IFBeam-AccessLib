@@ -1,0 +1,130 @@
+.TH IFBEAM_ACCESS 3 "2026-12-10" "Fermi-IFBeam-AccessLib 0.1.0" "Library Functions"
+.SH NAME
+ifbeam_access \- C++17 client for the Fermilab IFBeam data server
+.SH SYNOPSIS
+.nf
+.B #include <ifbeam/ifbeam.hpp>
+.B using namespace fermi::ifbeam;
+.sp
+.BI "Client(ClientOptions " opts " = ClientOptions(), std::shared_ptr<Transport> " t " = nullptr);"
+.BI "Measurement Client::get_variable(const std::string& " var ", const std::string& " event ", const std::string& " t " = \(dq\(dq) const;"
+.BI "Dataset Client::get_variable_series(" var ", " event ", " t0 ", " t1 ", double " chunk " = 0) const;"
+.BI "Dataset Client::get_bundle(" bundle ", " t " = \(dq\(dq) const;"
+.BI "Dataset Client::get_bundle_series(" bundle ", " t0 ", " t1 ", double " chunk " = 0) const;"
+.BI "Dataset Client::get_event_snapshot(" event ", " t " = \(dq\(dq) const;"
+.BI "long long Client::last_event_time(" event ") const;"
+.BI "std::string Client::raw_get(" path ", " params ") const;"
+.sp
+.BI "BeamFolder(const std::string& " bundle ", const std::string& " url " = \(dq\(dq, double " width " = 1200, std::shared_ptr<Client> " c " = nullptr);"
+.BI "BeamFolderScanner(const std::string& " bundle ", double " start ", ...);"
+.sp
+.BI "double parse_time(const std::string& " spec ", double " reference " = \-1);"
+.BI "double parse_time(const std::string& " spec ", double " reference ", NaiveZone " zone ");"
+.BI "NaiveZone naive_zone_from_string(const std::string& " name ");"
+.BI "NaiveZone default_naive_zone();"
+.BI "long utc_offset(double " utc ", NaiveZone " zone ");"
+.BI "double local_to_utc(double " wall ", NaiveZone " zone ");"
+.BI "double parse_duration(const std::string& " text ");"
+.BI "Dataset parse_csv(const std::string& " text ");"
+.BI "Dataset parse_xml(const std::string& " text ");"
+.BI "Dataset parse_json(const std::string& " text ");"
+.fi
+.sp
+Link with \fB\-lifbeam_access\fR (pkg-config \fBifbeam_access\fR, CMake
+\fBfind_package(ifbeam_access)\fR, target \fBifbeam::ifbeam_access\fR).
+.SH DESCRIPTION
+.SS Measurement
+.nf
+struct Measurement {
+    std::string event;          // "e,a9"; empty for bundle/event CSV schemas
+    std::string name;           // "E:TOR101", "E:HIBTGT[]"
+    std::int64_t clock_ms;      // epoch milliseconds, UTC
+    std::string units;
+    std::vector<double> values; // 1 for scalars, N for arrays
+    double time_seconds() const;
+    double value() const;       // values[0] or NaN
+    bool is_vector() const;
+};
+using Dataset = std::vector<Measurement>;
+.fi
+.SS Client
+Talks to \fB{base}/data/data\fR. \fBClientOptions\fR holds
+\fBbase_urls\fR (ordered failover; default
+ifb-data.fnal.gov:8104, dbdata3vm.fnal.gov:9443, dbweb-a.fnal.gov:8443),
+\fBtimeout_seconds\fR (60), \fBretries\fR (2 extra attempts per host on
+transport errors and HTTP 502/503/504), \fBuser_agent\fR,
+\fBvariable_chunk_seconds\fR (3600), \fBbundle_chunk_seconds\fR (300),
+\fBca_bundle\fR, \fBverify_tls\fR, \fBnaive_zone\fR (America/Chicago).
+\fBoptions_from_env()\fR applies
+\fBIFBEAM_URL\fR, \fBIFBEAM_TIMEOUT\fR, \fBIFBEAM_RETRIES\fR,
+\fBIFBEAM_CA_BUNDLE\fR, \fBIFBEAM_NAIVE_TZ\fR.
+.PP
+\fBget_variable\fR requests \fBf=xml\fR because the server answers
+single-time CSV requests with HTTP 500. Interval methods request
+\fBf=csv\fR in chunks and drop duplicate (name, clock) rows at chunk
+boundaries. A device written \fBE:X[n]\fR is requested as \fBE:X[]\fR and
+reduced to element \fIn\fR client-side (NaN where the sample is shorter).
+.PP
+Time arguments are strings parsed by \fBparse_time\fR with the client's
+\fBnaive_zone\fR: epoch seconds,
+ISO-8601 with \fBZ\fR/offset, ISO-8601 without offset (wall time in the
+naive zone), \fBnow\fR, \fBtoday\fR, \fByesterday\fR, \fB\-1h30m\fR,
+\fBnow\-10m\fR, \fB\-30s\fR,
+\fB\-5m\fR, \fB\-2h\fR, \fB\-3d\fR, \fB\-1w\fR. An empty string means
+\(lqlatest\(rq for single-time methods.
+.SS Naive time zone
+\fBNaiveZone\fR is \fBUTC\fR or \fBAmericaChicago\fR (default; the
+convention of the server and its web UI). \fBnaive_zone_from_string\fR
+accepts \fBUTC\fR, \fBAmerica/Chicago\fR and \fBUS/Central\fR
+(case-insensitive) and throws \fBParseError\fR otherwise;
+\fBdefault_naive_zone()\fR reads \fBIFBEAM_NAIVE_TZ\fR. America/Chicago uses
+the US rules: CST \-6 h, CDT \-5 h; 2007+ second Sunday of March 02:00 to
+first Sunday of November 02:00; 1987\-2006 first Sunday of April to last
+Sunday of October; 1967\-1986 last Sunday of April to last Sunday of
+October; no DST before 1967. \fBlocal_to_utc\fR gives a skipped spring
+wall time the standard offset and a repeated autumn wall time its first
+(daylight) occurrence, matching Python zoneinfo with fold=0.
+.SS Transport
+\fBTransport::get(url, timeout, user_agent)\fR returns
+\fBHttpResponse{status, body}\fR. The default is libcurl
+(\fBmake_curl_transport\fR); pass another implementation to the Client
+constructor to mock the server or route through a proxy.
+.SS BeamFolder
+Successor of the legacy \fBifbeam\fR package's class. Fetches a bundle in
+windows of \fItime_width\fR seconds rounded to 60/900/3600 s and answers
+lookups from that cache.
+.TP
+.B get_named_values(when, "A,B[3],C@", &times)
+Values of each listed variable at \fIwhen\fR. A sample matches when its
+time is within \fBepsilon\fR (default 0.125 s) of \fIwhen\fR; \fB[n]\fR selects
+an array element; \fB@\fR records the sample time.
+.TP
+.B get_named_vector(when, "E:X[]", &t)
+All elements; throws if the nearest sample is further than
+\fBvalid_window\fR (120 s) or than \fBepsilon\fR.
+.TP
+.B get_time_list(name), get_device_list()
+Contents of the cache.
+.PP
+Legacy names \fBGetNamedData\fR (varargs \fBdouble*\fR, one extra for each
+\fB@\fR), \fBGetNamedVector\fR, \fBGetTimeList\fR, \fBGetDeviceList\fR,
+\fBFillCache\fR, \fBsetValidWindow\fR, \fBset_epsilon\fR and
+\fBBeamFolderScanner::NextDataRow\fR are provided, and namespace
+\fBifbeam_ns\fR aliases the classes and \fBWebAPIException\fR.
+.SH ERRORS
+All exceptions derive from \fBIFBeamError\fR (std::runtime_error):
+\fBTransportError\fR (no host reachable), \fBHTTPError\fR (\fBstatus()\fR,
+\fBbody()\fR, \fBurl()\fR), \fBNotFound\fR (HTTP 400/404 naming a missing
+object, e.g. \(lqBundle not found\(rq), \fBParseError\fR. An unknown device or
+event is not an error at the server: interval methods return an empty
+Dataset and \fBget_variable\fR throws \fBIFBeamError\fR.
+.SH EXAMPLE
+.nf
+Client c;
+Dataset d = c.get_variable_series("E:TOR101", "e,a9", "\-10m", "now");
+for (const auto& m : d) std::cout << m.clock_ms << ' ' << m.value() << '\en';
+.fi
+.SH SEE ALSO
+.BR ifbeam_c (3),
+.BR ifbeam-cpp (1),
+docs/API.md, docs/CPP.md

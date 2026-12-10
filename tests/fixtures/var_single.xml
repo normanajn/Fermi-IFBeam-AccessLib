@@ -1,0 +1,4 @@
+<ifbeam-dataset-single-variable variable="" event="e,a9" units="">
+        <variable name="E:TOR101" event="e,a9" units="E12" time="2026-12-10T14:31:26.151000-06:00" clock="1796934686151">46.636009975337515
+        </variable>
+</ifbeam-dataset-single-variable>

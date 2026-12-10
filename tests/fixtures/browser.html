@@ -1,0 +1,675 @@
+<!DOCTYPE HTML>
+
+<html>
+
+<head>
+
+<title>IFBeam Data Server</title>
+
+<style type="text/css">
+/*
+    * {
+       margin: 3px;
+       padding: 0;
+    }
+*/
+    body, p, td, th {
+        font-family: arial, verdana, sans;
+        font-size: 10pt;
+        }
+
+    table {
+        border-collapse: collapse;
+        }
+
+    .formatting td, .formatting th {
+        border: 0;
+        }
+
+    td, th {
+        padding: 4px;
+        border: 1px solid #DDD;
+    }
+
+    th {
+        color: gray;
+        background-color: #FAFAFA;
+        }
+
+    td {
+        b-ackground-color: #FFFFFF;
+        }
+
+    .formatting td, .formatting th {
+        border: 0;
+        }
+
+    .comment {
+        color: gray;
+        font-style: italic;
+        }
+
+    .form th {
+        text-align: right;
+        background-color: white;
+        }
+
+    .form td, .form th {
+        padding:3px;
+        border: 0;
+        height: 30px;
+        }
+
+    p.please_wait {
+        color: gray;
+        padding:50px;
+        }
+
+    .datatable th {
+        text-align: right
+        }
+
+    .gray {
+        color: gray
+        }
+
+    p.message {
+        color: red
+        }
+
+    .datatable td {
+        font-family: Courier;
+        text-align: right;
+        border: 0;
+        }
+
+    div.headline {
+        margin-top:10px;
+        margin-bottom:10px;
+        border-bottom: 1px gray solid;
+        font-size: 10pt;
+        font-weight: bold;
+        }
+
+    .alert {
+        background-color: #FAA;
+        }
+
+    table.formatting td, table.formatting th {
+        border: 0;
+        padding: 0px;
+        margin: 0;
+        }
+
+    td.separator {
+        border:0;
+        height: 10px;
+        }
+
+    a.button {
+            text-decoration: none;
+            font-weight:bold;
+            padding:2px;
+            }
+
+
+</style>
+
+<!-- <link rel="stylesheet" href="/ifbeam/static/normalize.css"/> -->
+<!-- <link rel="stylesheet" href="/ifbeam/static/CSS3.css"/>  -->
+<!-- UIkit CSS
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/uikit/3.0.0-rc.20/css/uikit.min.css" />
+-->
+<!-- UIkit JS
+<script src="https://cdnjs.cloudflare.com/ajax/libs/uikit/3.0.0-rc.20/js/uikit.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/uikit/3.0.0-rc.20/js/uikit-icons.min.js"></script>
+-->
+
+
+</head>
+
+
+<body >
+
+
+<h1>IF Beam Data Server</h1>
+<table width=100% class=formatting>
+    <style scoped="">
+        body {
+            font-family: sans-serif;
+        }
+        a {
+            color: grey;
+            font-weight: bold;
+        }
+        a:link {
+            /* color: brown;        */
+            text-decoration: none;
+        }
+        a:visited {
+            text-decoration: none;
+        }
+        a:hover {
+            text-decoration: underline;
+        }
+        a:active {
+            text-decoration: underline;
+        }
+        table {
+            box-shadow: 3px 3px 18px #DDD;
+        }
+    </style>
+    <tr>
+        <td style="padding: 1em 1em 1em 1em;">
+            <a href="/ifbeam/app/">Home</a>&nbsp;|&nbsp;
+            
+            <a href="/ifbeam/app/data_access">Data Access</a>&nbsp;|&nbsp;
+            <a href="/ifbeam/app/Browser">Data Browser</a>&nbsp;|&nbsp;
+            <a href="/ifbeam/app/Dash">Dashboard</a>&nbsp;|&nbsp;
+            <a href="/ifbeam/app/event_monitor">Event Monitor</a>&nbsp;|&nbsp;
+            <a href="/ifbeam/app/a9_monitor" target="_blank">A9 Monitor</a>&nbsp;|&nbsp;
+            <a href="/ifbeam/app/../vmon" target="_blank">Device Monitor</a>&nbsp;|&nbsp;
+            <a href="/ifbeam/app/system_status">System Status</a>&nbsp;|&nbsp;
+            <a href="/ifbeam/app/GUI">Bundles</a>&nbsp;|&nbsp;
+            <a href="/ifbeam/app/../bmon/numimon/Display"> NuMi Charts</a>&nbsp;|&nbsp;
+            <a href="/ifbeam/app/../bmon/bnbmon/Display">BNB Charts</a>&nbsp;|&nbsp;
+            <!-- <a href="/ifbeam/app/../bmon/gm2mon/Display">G-2 Charts</a>&nbsp;|&nbsp; -->
+            <a href="/ifbeam/app/AdminGUI">Admins</a>&nbsp;|&nbsp;<span class=gray>Logged in as testuser</span>&nbsp;<a href="/ifbeam/app/logout">logout</a>
+        </td>
+        <td align="right">
+    </tr>
+</table>
+
+
+<h3>Data Browser</h3>
+
+<!--
+<p>
+<table>
+    <tr>
+        <th>Event name</th>
+        <th>Devices</th>
+        <th colspan=2>Latest event in DB</th>
+        <th>Last event directly</th>
+    </tr>
+    
+    
+</table>
+</p>
+-->
+
+
+<!-- <form action="./show_variable_action" method=POST> -->
+
+<div style="float:left">
+
+<a href="./event_frequency_plot">Event frequency plots</a>
+
+
+<div class=headline>Show device</div>
+
+<div>
+
+    <form action="https://dbdata3vm.fnal.gov:9443/ifbeam/data/data" method=GET>
+        <table class="form">
+            <tr>
+                <th>Event:</th>
+                <td>
+                    <select name=e>
+                    
+                        <option value=""></option>
+                    
+                        <option value="1min">1min</option>
+                    
+                        <option value="5min">5min</option>
+                    
+                        <option value="e,00">e,00</option>
+                    
+                        <option value="e,00,e,4000">e,00,e,4000</option>
+                    
+                        <option value="e,1d">e,1d</option>
+                    
+                        <option value="e,1d,e,40">e,1d,e,40</option>
+                    
+                        <option value="e,21">e,21</option>
+                    
+                        <option value="e,30">e,30</option>
+                    
+                        <option value="e,30,e,500">e,30,e,500</option>
+                    
+                        <option value="e,34">e,34</option>
+                    
+                        <option value="e,35">e,35</option>
+                    
+                        <option value="e,36">e,36</option>
+                    
+                        <option value="e,36,e,200">e,36,e,200</option>
+                    
+                        <option value="e,36,e,500">e,36,e,500</option>
+                    
+                        <option value="e,86">e,86</option>
+                    
+                        <option value="e,86,e,5000">e,86,e,5000</option>
+                    
+                        <option value="e,8f">e,8f</option>
+                    
+                        <option value="e,a9">e,a9</option>
+                    
+                        <option value="e,a9,e,500">e,a9,e,500</option>
+                    
+                        <option value="p,10000">p,10000</option>
+                    
+                        <option value="p,3000">p,3000</option>
+                    
+                        <option value="p,5000">p,5000</option>
+                    
+                        <option value="p,60000">p,60000</option>
+                    
+                        <option value="p,900000">p,900000</option>
+                    
+                        <option value="q,300000">q,300000</option>
+                    
+                        <option value="SetsClient">SetsClient</option>
+                    
+                        <option value="z,bnbmw">z,bnbmw</option>
+                    
+                        <option value="z,pdune">z,pdune</option>
+                    
+                        <option value="z,pdune_mc_data">z,pdune_mc_data</option>
+                    
+                        <option value="None">None</option>
+                    
+                    </select> 
+                </td>
+            </tr>
+            <tr>
+                <th>Name:</th>
+                <td><input type=text name="v"/></td>
+            </tr>
+            <tr>
+                <th>From:</th>
+                <td><input type=text name="t0"/>
+                        
+                </td>
+            </tr>
+            <tr>
+                <th>To:</th>
+                <td><input type=text name="t1"/>
+                        
+                </td>
+            </tr>
+            <tr>
+                <th>Format:</th>
+                <td><select name="f">
+                        <option value="html">html</option>
+                        <option value="csv">csv</option>
+                    </select>&nbsp;<input type=checkbox name="x"/>hex format for ints
+                </td>
+            </tr>
+            <tr>
+                <th>Show times in time time zone:</th>
+                <td><select name=tz>
+                        <option value="">Local (US Central)</option>
+                        <option value="utc">UTC</option>
+                        
+                            
+                                <option value="-12">-12:00</option>
+                            
+                        
+                            
+                                <option value="-11">-11:00</option>
+                            
+                        
+                            
+                                <option value="-10">-10:00</option>
+                            
+                        
+                            
+                                <option value="-9">-9:00</option>
+                            
+                        
+                            
+                                <option value="-8">-8:00</option>
+                            
+                        
+                            
+                                <option value="-7">-7:00</option>
+                            
+                        
+                            
+                                <option value="-6">-6:00</option>
+                            
+                        
+                            
+                                <option value="-5">-5:00</option>
+                            
+                        
+                            
+                                <option value="-4">-4:00</option>
+                            
+                        
+                            
+                                <option value="-3">-3:00</option>
+                            
+                        
+                            
+                                <option value="-2">-2:00</option>
+                            
+                        
+                            
+                                <option value="-1">-1:00</option>
+                            
+                        
+                            
+                                <option value="0">0:00</option>
+                            
+                        
+                            
+                                <option value="1">+1:00</option>
+                            
+                        
+                            
+                                <option value="2">+2:00</option>
+                            
+                        
+                            
+                                <option value="3">+3:00</option>
+                            
+                        
+                            
+                                <option value="4">+4:00</option>
+                            
+                        
+                            
+                                <option value="5">+5:00</option>
+                            
+                        
+                            
+                                <option value="6">+6:00</option>
+                            
+                        
+                            
+                                <option value="7">+7:00</option>
+                            
+                        
+                            
+                                <option value="8">+8:00</option>
+                            
+                        
+                            
+                                <option value="9">+9:00</option>
+                            
+                        
+                            
+                                <option value="10">+10:00</option>
+                            
+                        
+                            
+                                <option value="11">+11:00</option>
+                            
+                        
+                            
+                                <option value="12">+12:00</option>
+                            
+                        
+                    </select>
+                </td>
+            </tr>
+
+            <tr>
+                <td></td>
+                <td><input type=submit name="action" value="Show device"/></td>
+            </tr>
+        </table>
+    </form>
+        
+</div>        
+        
+<div class=headline>Show event</div>
+
+<div>
+    <form action="https://dbdata3vm.fnal.gov:9443/ifbeam/data/data" method=GET>
+        <table class="form">
+            <tr>
+                <th>Event:</th>
+                <td>
+                    <select name=e>
+                    
+                        <option value=""></option>
+                    
+                        <option value="1min">1min</option>
+                    
+                        <option value="5min">5min</option>
+                    
+                        <option value="e,00">e,00</option>
+                    
+                        <option value="e,00,e,4000">e,00,e,4000</option>
+                    
+                        <option value="e,1d">e,1d</option>
+                    
+                        <option value="e,1d,e,40">e,1d,e,40</option>
+                    
+                        <option value="e,21">e,21</option>
+                    
+                        <option value="e,30">e,30</option>
+                    
+                        <option value="e,30,e,500">e,30,e,500</option>
+                    
+                        <option value="e,34">e,34</option>
+                    
+                        <option value="e,35">e,35</option>
+                    
+                        <option value="e,36">e,36</option>
+                    
+                        <option value="e,36,e,200">e,36,e,200</option>
+                    
+                        <option value="e,36,e,500">e,36,e,500</option>
+                    
+                        <option value="e,86">e,86</option>
+                    
+                        <option value="e,86,e,5000">e,86,e,5000</option>
+                    
+                        <option value="e,8f">e,8f</option>
+                    
+                        <option value="e,a9">e,a9</option>
+                    
+                        <option value="e,a9,e,500">e,a9,e,500</option>
+                    
+                        <option value="p,10000">p,10000</option>
+                    
+                        <option value="p,3000">p,3000</option>
+                    
+                        <option value="p,5000">p,5000</option>
+                    
+                        <option value="p,60000">p,60000</option>
+                    
+                        <option value="p,900000">p,900000</option>
+                    
+                        <option value="q,300000">q,300000</option>
+                    
+                        <option value="SetsClient">SetsClient</option>
+                    
+                        <option value="z,bnbmw">z,bnbmw</option>
+                    
+                        <option value="z,pdune">z,pdune</option>
+                    
+                        <option value="z,pdune_mc_data">z,pdune_mc_data</option>
+                    
+                        <option value="None">None</option>
+                    
+                    </select> 
+                </td>
+            </tr>
+            <tr>
+                <th>Time:</th>
+                <td><input type=text name="t"/>
+                        
+                </td>
+            </tr>
+            <tr>
+                <th>Format:</th>
+                <td><select name="f">
+                        <option value="html">html</option>
+                        <option value="csv">csv</option>
+                    </select>
+                </td>
+            </tr>
+            <tr>
+                <th>Show times in time time zone:</th>
+                <td><select name=tz>
+                        <option value="">Local (US Central)</option>
+                        <option value="utc">UTC</option>
+                        
+                            
+                                <option value="-12">-12:00</option>
+                            
+                        
+                            
+                                <option value="-11">-11:00</option>
+                            
+                        
+                            
+                                <option value="-10">-10:00</option>
+                            
+                        
+                            
+                                <option value="-9">-9:00</option>
+                            
+                        
+                            
+                                <option value="-8">-8:00</option>
+                            
+                        
+                            
+                                <option value="-7">-7:00</option>
+                            
+                        
+                            
+                                <option value="-6">-6:00</option>
+                            
+                        
+                            
+                                <option value="-5">-5:00</option>
+                            
+                        
+                            
+                                <option value="-4">-4:00</option>
+                            
+                        
+                            
+                                <option value="-3">-3:00</option>
+                            
+                        
+                            
+                                <option value="-2">-2:00</option>
+                            
+                        
+                            
+                                <option value="-1">-1:00</option>
+                            
+                        
+                            
+                                <option value="0">0:00</option>
+                            
+                        
+                            
+                                <option value="1">+1:00</option>
+                            
+                        
+                            
+                                <option value="2">+2:00</option>
+                            
+                        
+                            
+                                <option value="3">+3:00</option>
+                            
+                        
+                            
+                                <option value="4">+4:00</option>
+                            
+                        
+                            
+                                <option value="5">+5:00</option>
+                            
+                        
+                            
+                                <option value="6">+6:00</option>
+                            
+                        
+                            
+                                <option value="7">+7:00</option>
+                            
+                        
+                            
+                                <option value="8">+8:00</option>
+                            
+                        
+                            
+                                <option value="9">+9:00</option>
+                            
+                        
+                            
+                                <option value="10">+10:00</option>
+                            
+                        
+                            
+                                <option value="11">+11:00</option>
+                            
+                        
+                            
+                                <option value="12">+12:00</option>
+                            
+                        
+                    </select>
+                </td>
+            </tr>
+            <tr>
+                <td></td>
+                <td><input type=submit name="action" value="Show event"/></td>
+            </tr>        
+        </table>
+
+    </form>
+</div>
+
+</div>  <!-- float:left -->
+
+<div class=gray style="float:right">
+    Acceptable date-time formats:
+    <ul>
+        <li>now - current time</li>
+        <li>-5d - 5 days ago<br/>also accepts s-seconds, h-hours, m-minutes</li>
+        <li>1358368936.123 - time since Epoch in UTC</li>
+        <li>1961-04-12T09:07:00+03:00 </li>
+        <li>1961-04-12T09:07:00.123+03:00</li>
+        <li>1961-04-12T09:07:00.123</li>
+        <li>04/12/1961 09:07:00</li>
+        <li>04/12/1961 09:07:00.123</li>
+    </ul>
+    Time zone:
+    <ul>
+        <li>+01:00</li>
+        <li>-06:00</li>
+        <li>+00:00  = UTC</li>
+    </ul>
+    Default time zone is US Central
+
+</div>  <!-- float: right -->
+
+
+
+
+<!--
+APP_URI: /ifbeam/app
+APP_URL: https://dbweb1.fnal.gov:8443/ifbeam/app/Browser/
+MY_PATH: 
+Username: testuser
+GLOBAL_LoginURL: https://dbweb1.fnal.gov:8443/ifbeam/app/login?home_url=https%3A//dbweb1.fnal.gov%3A8443/ifbeam/app/Browser/
+-->
+
+
+<span style="color:gray; float:right; clear:both; position:fixed; bottom:5px; right:10px;"><i>Version: v11.6.13</i></span>
+
+
+</body>
+</html>

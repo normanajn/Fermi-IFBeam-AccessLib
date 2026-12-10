@@ -1,0 +1,17 @@
+venv/
+build/
+build-*/
+dist/
+*.egg-info/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+src/fermi_ifbeam/_native*.so
+src/fermi_ifbeam/_native*.pyd
+.env
+*.cookies
+core/*
+!core/.gitkeep
+.DS_Store
+*.sqlite

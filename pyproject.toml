@@ -1,0 +1,55 @@
+[build-system]
+requires = ["setuptools>=61", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fermi-ifbeam-accesslib"
+dynamic = ["version"]
+description = "Client library, command-line tools and MCP server for the Fermilab IFBeam data server"
+readme = "README.md"
+requires-python = ">=3.9"
+license = {text = "Apache-2.0"}
+authors = [{name = "Andrew Norman"}]
+dependencies = [
+    "requests>=2.25",
+    "PyYAML>=5.4",
+    "tzdata; platform_system == 'Windows'",
+]
+
+[project.optional-dependencies]
+sso = ["requests-fermi_sso @ git+ssh://git@github.com/normanajn/Fermilab-SSO-AccessLib.git"]
+pandas = ["pandas>=1.3", "numpy>=1.20"]
+cache = ["SQLAlchemy>=1.4"]
+postgres = ["SQLAlchemy>=1.4", "psycopg2-binary"]
+mcp = ["mcp>=1.2; python_version >= '3.10'"]
+notebooks = ["pandas>=1.3", "numpy>=1.20", "matplotlib", "jupyter"]
+test = ["pytest>=7", "SQLAlchemy>=1.4", "pandas>=1.3"]
+
+[project.scripts]
+ifbeam = "fermi_ifbeam.cli:main"
+ifbeam-var = "fermi_ifbeam.cli:main_var"
+ifbeam-bundle = "fermi_ifbeam.cli:main_bundle"
+ifbeam-event = "fermi_ifbeam.cli:main_event"
+ifbeam-status = "fermi_ifbeam.cli:main_status"
+ifbeam-catalog = "fermi_ifbeam.cli:main_catalog"
+ifbeam-diag = "fermi_ifbeam.cli:main_diag"
+ifbeam-mcp = "fermi_ifbeam.mcp_server:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+fermi_ifbeam = ["data/*.yaml", "_native*.so", "_native*.pyd"]
+
+[tool.setuptools.dynamic]
+version = {attr = "fermi_ifbeam._version.__version__"}
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "live: contacts the real IFBeam server (run with IFBEAM_LIVE=1)",
+    "sso: needs a valid Fermilab SSO cookie jar (run with IFBEAM_SSO=1)",
+]
