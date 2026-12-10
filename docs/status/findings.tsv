@@ -9,3 +9,5 @@ Unknown device/event returns an empty 200, unknown bundle a 400	empty result vs 
 v= without e= returns 400 Event must be specified	event is a required argument
 Historical DB status query timed out (statement timeout) on 2026-12-10	reported by ifbeam status --replication
 BNB bundles are filed under group uBooNe	BNB accepted as an alias
+TDU BNB_TCLK is stamped 35.41 ms after IFBeam e,1d (sigma 0.32 ms); NUMI and $8F agree to IFBeam's 1 ms	per-type offsets in config/spillmatch.yaml, re-fitted every run
+Nearest-time matching picks the wrong BNB pulse 75% of the time (66.7 ms spacing < 2 x offset)	offset first, then a 20 ms window; train-start alignment for the fit

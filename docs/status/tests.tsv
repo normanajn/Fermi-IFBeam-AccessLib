@@ -16,3 +16,5 @@ Python offline (pytest)	Ubuntu 24.04.5 aarch64, Python 3.12.3	109	101	8	0
 Python live (pytest -m live)	Ubuntu 24.04.5 aarch64, Python 3.12.3	8	7	1	0
 C++ offline (CppUnit)	Ubuntu 24.04.5 aarch64, GCC 13.3	42	42	0	0
 C++ live (ctest -L live)	Ubuntu 24.04.5 aarch64, GCC 13.3	1	1	0	0
+Spill matching offline (pytest test_spills)	macOS arm64, Python 3.12	14	11	3	0
+Spill matching real dumps (live)	macOS arm64, Python 3.12	4	4	0	0
