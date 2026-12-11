@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>IFBeam command line — quick reference</title>
+<link rel="stylesheet" href="quickref.css">
+</head>
+<body>
+<header>
+  <h1>IFBeam command line <span>quick reference</span></h1>
+  <div class="meta">0.1.0 · read-only · <code>ifbeam &lt;cmd&gt;</code> = <code>ifbeam-&lt;cmd&gt;</code> · <code>man -M man ifbeam</code> · docs/CLI.md</div>
+</header>
+
+<main class="cols">
+
+<section>
+<h2>Setup</h2>
+<pre class="cmd">./bootstrap.sh          # venv, deps, SSO lib, tests
+./bootstrap.sh --cpp    # + C++ library, _native
+ifbeam diag             # settings, sources, hosts</pre>
+<h3>Vocabulary</h3>
+<table>
+<tr><td><b>device</b></td><td><code>E:TOR101</code>; arrays end in <code>[]</code> — <code>E:HIBTGT[]</code>; element <code>E:HIBTGT[2]</code></td></tr>
+<tr><td><b>event</b></td><td><code>e,a9</code> NuMI · <code>e,1d</code> BNB · <code>e,8f</code> 1 Hz · <code>p,5000</code> every 5 s · <code>z,pdune</code></td></tr>
+<tr><td><b>bundle</b></td><td>named device set on one event: <code>NuMI_Muon</code>, <code>NuMI_Physics_A9</code>, <code>BNBShortTerm</code></td></tr>
+<tr><td><b>toroids</b></td><td>NuMI <code>E:TOR101 E:TORTGT</code> (e,a9) · BNB <code>E:TOR860 E:TOR875</code> (e,1d); units E12 protons</td></tr>
+</table>
+<h3>Times</h3>
+<table>
+<tr><td>epoch</td><td><code>1796934686.5</code> (ms if &gt;1e11)</td></tr>
+<tr><td>ISO</td><td><code>2026-12-09T08:00</code> = <b>Chicago</b>; <code>…Z</code> or <code>…-06:00</code> explicit</td></tr>
+<tr><td>relative</td><td><code>-30s -5m -2h -1d -1w -1h30m now-10m +5m</code></td></tr>
+<tr><td>words</td><td><code>now today yesterday</code> (Chicago midnight)</td></tr>
+</table>
+<p class="note">Check: <code>ifbeam diag --offline --parse-time "2026-03-08 02:30"</code></p>
+<h3>Time selection (var, bundle; event: -t only)</h3>
+<table>
+<tr><td><code>-t T</code></td><td>sample nearest T (default latest)</td></tr>
+<tr><td><code>--t0 A --t1 B</code></td><td>interval (<code>--t1</code> default now)</td></tr>
+<tr><td><code>--last 1h</code></td><td>interval ending now / at <code>--t1</code></td></tr>
+</table>
+</section>
+
+<section>
+<h2>var — device values</h2>
+<pre class="cmd">ifbeam var E:TOR101 -e e,a9
+ifbeam var E:TOR101 E:TORTGT -e e,a9 -t "2026-12-09 12:00"
+ifbeam var E:TOR101 -e e,a9 --last 2h -f csv -o tor.csv
+ifbeam var 'E:HIBTGT[]' -e e,a9 -t -1h -f json
+ifbeam var 'E:HIBTGT[2]' -e e,a9 --last 10m
+ifbeam var E:TOR101 -e e,a9 --t0 yesterday --t1 today \
+    --bin 600
+ifbeam var E:TOR860 -e e,1d --last 6h --bin 3600 \
+    --tz America/Chicago</pre>
+<h3>Statistics, POT, uptime</h3>
+<pre class="cmd">ifbeam var E:TOR101 -e e,a9 --t0 "2026-12-09T00:00" \
+    --t1 "2026-12-10T00:00" --stats --threshold 0.5
+ifbeam var E:TOR860 E:TOR875 -e e,1d --last 1d \
+    --stats --threshold 0.5</pre>
+<p class="note"><code>sum_above</code> × 1e12 = POT · <code>count</code> = spills · <code>fraction_above</code> = beam-on. Sum per spill; never bin-mean × rate.</p>
+
+<h2>bundle</h2>
+<pre class="cmd">ifbeam bundle NuMI_Muon           # 2 min ago
+ifbeam bundle NuMI_Muon -t "2026-12-09 12:00"
+ifbeam bundle NuMI_Muon --last 10m --device 'E:MM*' \
+    -f jsonl -o mm.jsonl
+ifbeam bundle NuMI_Physics_A9 --last 5m \
+    --device 'E:HP*' --device E:TRTGTD
+ifbeam bundle NuMI_Muon --last 30m --stats</pre>
+<p class="note">Big: NuMI_Physics_A9 ≈ 1 MB / 2 min — filter with <code>--device</code>.</p>
+
+<h2>event</h2>
+<pre class="cmd">ifbeam event e,a9 --list --device 'E:MM*'  # names
+ifbeam event e,a9 --device 'E:TOR*' -t -1h # snapshot
+ifbeam event p,5000 -f table
+ifbeam event e,1d --last-time      # newest event, age</pre>
+</section>
+
+<section>
+<h2>status — collection health</h2>
+<pre class="cmd">ifbeam status                # summary; exit 1 if bad
+ifbeam status --heartbeats   # collector@host age
+ifbeam status --processes    # Running or not
+ifbeam status --events       # last arrival per event
+ifbeam status --replication  # realtime vs historical
+ifbeam status --quality --window 86400</pre>
+
+<h2>catalog — bundles (SSO)</h2>
+<pre class="cmd">ifbeam catalog whoami
+ifbeam catalog bundles --group NuMI   # BNB, DUNE, NOvA…
+ifbeam catalog bundles --pattern Muon
+ifbeam catalog show NuMI_Physics_A9 -f json
+ifbeam catalog history NuMI_Muon
+ifbeam catalog events
+ifbeam catalog bundles --sso-auth kerberos</pre>
+<p class="note">Cookie jar <code>~/.fermi_sso.cookies</code> (default). Expired → exit 3; refresh with <code>fermi-sso-probe -a yubikey -c ~/.fermi_sso.cookies URL</code>.</p>
+
+<h2>spills — DARPA dumps ↔ IFBeam</h2>
+<pre class="cmd">ifbeam spills info nd-numi.csv
+ifbeam spills calibrate nd-all.shifted.json \
+    --token-file dts1-2026-12.token
+ifbeam spills match nd-numi.csv --defaults -f table
+ifbeam spills match nd-all.shifted.json \
+    --token-file dts1-2026-12.token --defaults \
+    --device E:TRTGTD -o out.csv --report sum.json
+ifbeam spills match nd-booster.json --types BNB_TCLK \
+    --bundle BNBShortTerm -f jsonl -o bnb.jsonl
+ifbeam spills match nd-numi.json --snapshot -o s.json
+ifbeam spills match nd-all.shifted.csv --allow-shifted
+ifbeam spills match dump.json --status unmatched
+ifbeam spills match dump.json --use-fitted
+ifbeam spills match dump.json \
+    --offset BNB_TCLK=-35.0 --tolerance BNB_TCLK=10</pre>
+<table>
+<tr><td><code>NUMI</code>→e,a9</td><td>0 ms ±2</td></tr>
+<tr><td><code>BNB_TCLK</code>→e,1d</td><td><b>−35.41 ms</b> ±20 (pulses 66.7 ms apart)</td></tr>
+<tr><td><code>ACCEL_ONE_HZ_TCLK</code>→e,8f</td><td>0 ms ±2</td></tr>
+</table>
+<p class="note">Token: <code>--token-file</code> &gt; <code>$DARPA_SPILL_SHIFT_TOKEN</code> &gt; <code>$DARPA_SPILL_SHIFT_TOKEN_FILE</code>; mode 600; never in YAML. Rules: <code>config/spillmatch.yaml</code>.</p>
+</section>
+
+<section>
+<h2>Output</h2>
+<table>
+<tr><td><code>-f table|csv|json|jsonl</code></td><td>default: table on terminal, csv in pipes</td></tr>
+<tr><td><code>-o FILE</code></td><td>write to file</td></tr>
+<tr><td><code>--tz local | America/Chicago</code></td><td>printed zone (default UTC)</td></tr>
+<tr><td><code>--max-rows N</code></td><td>thin evenly (keeps first/last)</td></tr>
+<tr><td><code>--elements N</code></td><td>array elements shown in tables (8)</td></tr>
+</table>
+<h3>Exit status</h3>
+<table>
+<tr><td>0</td><td>ok</td><td>1</td><td>no data / unhealthy / drift</td></tr>
+<tr><td>2</td><td>usage, bad time, token</td><td>3</td><td>SSO failed</td></tr>
+<tr><td>4</td><td>server / connection</td><td></td><td></td></tr>
+</table>
+
+<h2>Connection &amp; config options</h2>
+<table>
+<tr><td><code>--url URL</code> (repeat)</td><td><code>IFBEAM_URLS</code></td></tr>
+<tr><td><code>--timeout S</code> · <code>--retries N</code></td><td><code>IFBEAM_TIMEOUT</code> · <code>IFBEAM_RETRIES</code></td></tr>
+<tr><td><code>--config FILE</code></td><td><code>IFBEAM_CONFIG</code></td></tr>
+<tr><td><code>--env-file F</code> · <code>--no-env-file</code></td><td>./.env, ~/.fermi_ifbeam.env</td></tr>
+<tr><td><code>--cache</code> · <code>--cache-url URL</code></td><td><code>IFBEAM_CACHE</code> · sqlite / postgresql</td></tr>
+<tr><td><code>--naive-tz Z</code></td><td><code>IFBEAM_NAIVE_TZ</code> (America/Chicago)</td></tr>
+<tr><td><code>--no-native</code> · <code>-d</code></td><td>Python parser · debug log</td></tr>
+</table>
+<p class="note"><b>Priority:</b> command line &gt; environment &gt; .env &gt; <code>config/ifbeam.yaml</code> &gt; defaults.</p>
+
+<h2>cache &amp; diag</h2>
+<pre class="cmd">ifbeam cache stats
+ifbeam cache clear
+ifbeam diag --sso
+ifbeam diag --offline --parse-time yesterday</pre>
+
+<h2>C++ tool</h2>
+<pre class="nocheck">ifbeam-cpp var E:TOR101 e,a9 --t0 -10m
+ifbeam-cpp bundle NuMI_Muon --t0 -10m --t1 -9m
+ifbeam-cpp event e,a9 --format json
+ifbeam-cpp last e,a9</pre>
+<p class="note">Event is positional (no <code>--event</code>). <code>--url</code>, <code>--timeout</code>, <code>--naive-tz</code>.</p>
+
+<h2>Gotchas</h2>
+<ul>
+<li>Quote <code>[]</code> in zsh: <code>'E:HIBTGT[]'</code>.</li>
+<li>Arrays need <code>[]</code>; <code>E:HIBTGT</code> returns nothing.</li>
+<li><code>-e EVENT</code> is required for <code>var</code>.</li>
+<li>Unknown name/event → no rows, exit 1 (not an error): check with <code>event --list</code>.</li>
+<li>No beam → no e,a9 / e,1d events stored.</li>
+<li>1 Hz device ≈ 3,600 rows/h; use <code>--bin</code> or <code>--stats</code> for days.</li>
+</ul>
+</section>
+
+</main>
+</body>
+</html>

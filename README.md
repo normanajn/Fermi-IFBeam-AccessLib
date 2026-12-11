@@ -74,6 +74,7 @@ every resolved value and where it came from.
 
 | Document | Content |
 |---|---|
+| [docs/quickref/](docs/quickref/) | one-page PDF quick references: [command line](docs/quickref/ifbeam-cli-quickref.pdf), [Claude MCP &amp; skills](docs/quickref/ifbeam-claude-quickref.pdf) |
 | [docs/INSTALL.md](docs/INSTALL.md) | install, bootstrap, build and run on Linux, macOS and Windows 11 |
 | [docs/API.md](docs/API.md) | IFBeam server REST API reference and quirks |
 | [docs/CLI.md](docs/CLI.md) | command-line tools |

@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>IFBeam with Claude — quick reference</title>
+<link rel="stylesheet" href="quickref.css">
+</head>
+<body>
+<header>
+  <h1>IFBeam with Claude <span>MCP tools &amp; skills — quick reference</span></h1>
+  <div class="meta">Fermi-IFBeam-AccessLib 0.1.0 · 20 read-only MCP tools · 7 skills · project scope · docs/MCP.md, .claude/skills/</div>
+</header>
+
+<main class="cols">
+
+<section>
+<h2>Setup</h2>
+<ol>
+<li><code>./bootstrap.sh</code> — creates <code>venv/bin/ifbeam-mcp</code> (Python ≥ 3.10).</li>
+<li>Start <code>claude</code> <b>in the repository</b>; approve the <code>ifbeam</code> server from <code>.mcp.json</code> once.</li>
+<li>Skills in <code>.claude/skills/</code> load automatically.</li>
+<li>Check: <code>/mcp</code> lists <i>ifbeam</i>; ask <q>show the ifbeam current context</q>.</li>
+</ol>
+<p class="note">Other directory: <code>claude mcp add ifbeam -- /path/to/repo/venv/bin/ifbeam-mcp</code>.
+HTTP clients: <code>./start-ifbeam-mcp.sh --port 8765</code> → <code>http://127.0.0.1:8765/mcp</code>; <code>./stop-ifbeam-mcp.sh</code>.</p>
+
+<h2>Skills — what triggers them</h2>
+<table>
+<tr><th>Skill</th><th>Use it for</th></tr>
+<tr><td><code>ifbeam-mcp</code></td><td>any beam-data question when the tools are loaded</td></tr>
+<tr><td><code>ifbeam-data</code></td><td>values, series, snapshots, exports via the CLI</td></tr>
+<tr><td><code>ifbeam-pot</code></td><td>protons on target, spills, uptime (NuMI / BNB)</td></tr>
+<tr><td><code>ifbeam-status</code></td><td>is collection healthy, missing data, beam now?</td></tr>
+<tr><td><code>ifbeam-catalog</code></td><td>bundles, bundle contents/history, SSO trouble</td></tr>
+<tr><td><code>ifbeam-spills</code></td><td>DARPA spill dumps ↔ IFBeam, tokens, BNB offset</td></tr>
+<tr><td><code>ifbeam-embed</code></td><td>using the library in Python / C++ / C code</td></tr>
+</table>
+<p class="note">Invoke explicitly: <code>/ifbeam-pot</code> etc., or just describe the task.</p>
+
+<h2>Vocabulary to use in prompts</h2>
+<table>
+<tr><td>device</td><td><code>E:TOR101</code>, array <code>E:HP121[]</code>, element <code>E:HP121[3]</code></td></tr>
+<tr><td>event</td><td><code>e,a9</code> NuMI · <code>e,1d</code> BNB · <code>e,8f</code> 1 Hz · <code>p,5000</code></td></tr>
+<tr><td>bundle</td><td><code>NuMI_Muon</code>, <code>NuMI_Physics_A9</code>, <code>BNBShortTerm</code></td></tr>
+<tr><td>time</td><td><q>yesterday</q>, <q>last 6 hours</q>, <q>2026-12-09 08:00 Chicago</q>, <q>…Z</q> for UTC</td></tr>
+</table>
+<p class="note">Times without a zone are read as <b>America/Chicago</b> (like the IFBeam web pages). Results print in UTC unless you ask otherwise.</p>
+</section>
+
+<section>
+<h2>Example prompts</h2>
+<h3>Values &amp; trends</h3>
+<ul class="prompts">
+<li>What is E:TOR101 on e,a9 right now?</li>
+<li>Plot NuMI intensity (E:TOR101) for the last week in 1-hour bins.</li>
+<li>Give me E:HIBTGT element 2 at 2026-12-09 12:00 Chicago.</li>
+<li>Which devices on e,a9 start with E:MM? Include units.</li>
+<li>Export 10 minutes of NuMI_Muon horn devices to ~/horn.csv.</li>
+</ul>
+<h3>Beam accounting</h3>
+<ul class="prompts">
+<li>How many POT did NuMI deliver yesterday, and what was the uptime?</li>
+<li>BNB POT for the owl shift on 2026-12-09 (00:00–08:00 Chicago).</li>
+<li>Compare E:TORTGT with E:TOR101 on 2026-12-09; when did the target toroid drop out?</li>
+</ul>
+<h3>Health &amp; data quality</h3>
+<ul class="prompts">
+<li>Is IFBeam collection healthy? Any stale collectors?</li>
+<li>Is there NuMI beam right now? How old is the last $A9?</li>
+<li>Run a data-quality check for the last 24 hours.</li>
+<li>Is the historical database replicating?</li>
+</ul>
+<h3>Catalogue (needs SSO cookie jar)</h3>
+<ul class="prompts">
+<li>List the NuMI bundles and their device counts.</li>
+<li>What devices are in NuMI_Physics_A9? Who changed it last?</li>
+<li>Which bundles are collected on p,5000?</li>
+</ul>
+<h3>DARPA spill dumps</h3>
+<ul class="prompts">
+<li>Summarise test-data/nd-booster-2026-12-10T03-0600.json.</li>
+<li>Calibrate the spill offsets in test-data/nd-all-2026-12-10T01-0600.shifted.json using token file test-data/dts1-2026-12.token.</li>
+<li>Match that dump, add the toroids and E:TRTGTD, write ~/matched.csv.</li>
+<li>For the matched NuMI spills, how many had E:TORTGT ≈ 0 while E:TOR101 had beam?</li>
+<li>How many BNB pulses did the TDU miss in that hour?</li>
+</ul>
+<h3>Code</h3>
+<ul class="prompts">
+<li>Write a script that prints hourly NuMI POT for a date range.</li>
+<li>Port this BeamFolder C++ snippet to Python / to the new C++ API.</li>
+</ul>
+</section>
+
+<section>
+<h2>MCP tools</h2>
+<table class="tools">
+<tr><th>Tool</th><th>Key arguments</th></tr>
+<tr><td>ifbeam_get_variable</td><td>variable, event, time?</td></tr>
+<tr><td>ifbeam_get_series</td><td>variable, event, t0, t1?, bin_seconds?, max_points?, output_file?</td></tr>
+<tr><td>ifbeam_series_stats</td><td>variable, event, t0, t1?, threshold?, element?</td></tr>
+<tr><td>ifbeam_get_bundle</td><td>bundle, time?, devices?</td></tr>
+<tr><td>ifbeam_get_bundle_series</td><td>bundle, t0, t1?, devices?, max_rows?, output_file?</td></tr>
+<tr><td>ifbeam_event_snapshot</td><td>event, time?, devices?, max_rows?</td></tr>
+<tr><td>ifbeam_list_event_devices</td><td>event, pattern?</td></tr>
+<tr><td>ifbeam_last_event_time</td><td>event</td></tr>
+<tr><td>ifbeam_collector_status</td><td>detail? (summary · heartbeats · processes · files · events · replication)</td></tr>
+<tr><td>ifbeam_data_quality</td><td>window?, event?</td></tr>
+<tr><td>ifbeam_spill_time</td><td>time?, spill_type?, beamline?</td></tr>
+<tr><td>ifbeam_list_bundles <i>SSO</i></td><td>pattern?, group?, event?</td></tr>
+<tr><td>ifbeam_get_bundle_definition <i>SSO</i></td><td>name</td></tr>
+<tr><td>ifbeam_bundle_history <i>SSO</i></td><td>name</td></tr>
+<tr><td>ifbeam_list_events</td><td>— (static table without SSO)</td></tr>
+<tr><td>ifbeam_spill_dump_info</td><td>path, token_file?, allow_shifted?</td></tr>
+<tr><td>ifbeam_calibrate_spills</td><td>path, token_file?, allow_shifted?, types?</td></tr>
+<tr><td>ifbeam_match_spills</td><td>path, token_file?, types?, devices?, default_devices?, bundle?, snapshot?, use_fitted?, max_rows?, output_file?</td></tr>
+<tr><td>ifbeam_parse_time</td><td>time_text</td></tr>
+<tr><td>ifbeam_current_context</td><td>— (version, settings, hosts)</td></tr>
+</table>
+
+<h2>Size rules (ask accordingly)</h2>
+<ul>
+<li>Results cap at <b>2000 rows</b>, thinned evenly with a <code>note</code>. Say <q>write all rows to FILE</q> for full data (<code>output_file</code> .csv/.json/.jsonl).</li>
+<li>Long spans: ask for <b>bins</b> (<q>10-minute averages</q>) or <b>stats only</b>.</li>
+<li>Bundle series over 6 h require an output file.</li>
+<li>1 Hz device ≈ 3,600 rows/h; NuMI_Physics_A9 ≈ 1 MB / 2 min.</li>
+</ul>
+
+<h2>Rules Claude follows</h2>
+<ul>
+<li>Everything is <b>read only</b>: no bundle edits, collector restarts or alert resets (use the web app).</li>
+<li>Spill tokens: give a <b>file path</b>; never paste the token text. Shifted dump without token → <q>allow shifted</q> (≤150 µs blur).</li>
+<li>BNB spills are matched with the −35.41 ms offset, never nearest time.</li>
+<li>States device, event, interval + zone and units (E12 = 10¹² protons) in answers.</li>
+</ul>
+
+<h2>Troubleshooting</h2>
+<table>
+<tr><td>no rows / <code>found: false</code></td><td>wrong name (arrays need []), wrong event, or no beam — ask for the device list / last event time</td></tr>
+<tr><td><code>error: SSO …</code></td><td>refresh <code>~/.fermi_sso.cookies</code> (fermi-sso-probe) — data tools still work</td></tr>
+<tr><td>server error / timeout</td><td>ask for <q>ifbeam current context</q> (host reachability)</td></tr>
+<tr><td>tools missing</td><td><code>/mcp</code>; run bootstrap; start Claude in the repo</td></tr>
+</table>
+</section>
+
+</main>
+</body>
+</html>
