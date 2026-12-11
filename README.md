@@ -1,10 +1,25 @@
 # Fermi-IFBeam-AccessLib
 
-Client library, command-line tools and an MCP server for the Fermilab
-**IFBeam** data server, the database of beam-instrumentation readings
-(ACNET devices such as the NuMI toroid `E:TOR101`) stored per accelerator
-event for NuMI, the Booster Neutrino Beam, the Muon Campus, test beams and
-ProtoDUNE.
+This is a modernized IFBeam client suite.  This is different from
+the old (very very old) ifbeam client in that it works with the 
+modern authentication services and add a significant amount of 
+capbilities and usablity features.
+
+The suite contains the client library (python and c), command-line tools
+(an expanded set) and an MCP server and associated skills so that the 
+whole suite can be integrated with your favorite AI harness.  The tools
+will let you talk to the Fermilab **IFBeam** data server, and retrieve
+and cache the results of different types of queries.  The database of
+holds a large amount of beam-instrumentation readings
+(ACNET devices such as the NuMI toroid `E:TOR101`) which are stored 
+in "bundles" according to their associated accelerator
+event.  So for example there are bundles that are keyed to NuMI spills,
+the Booster Neutrino Beam spills, the Muon Campus, test beams and
+ProtoDUNE.  Each of these have different device sets that they record,
+and you probably are here because you want to get at that info and do something
+with it (like compute an integrated intensity on target).
+
+So we have:
 
 * **Python package** `fermi_ifbeam`: device, bundle and event queries,
   collector health and data quality, the SSO-protected bundle catalogue, a
@@ -24,17 +39,29 @@ ProtoDUNE.
   against the live service), man pages for every tool and API, and
   executed example notebooks.
 
-Everything is **read only**. The IFBeam web application also edits bundles,
-restarts collectors and resets alerts; none of that is implemented.
+NOW NOTE:  All data is **READ ONLY**.
+
+This means you can't change a value in IFBeam.  You can't add to the IFBeam 
+database (directly).  This really is a system that is designed to hold
+the data and then let you retrieve it.
+
+That being said, there are some things you can edit.  The IFBeam web application
+has hooks to edits bundles, restarts collectors and resets alerts; BUT none of 
+that is implemented in this package (so if you are an IFBeam admin, go to the 
+web)
 
 ## Quick start
 
+I tried to make this easy.  Clone the repo, run the bootstrap and you should be good to go
+
 ```sh
+# Clone the Repo
 git clone git@github.com:normanajn/Fermi-IFBeam-AccessLib.git
 cd Fermi-IFBeam-AccessLib
-./bootstrap.sh            # venv, dependencies, Fermi-SSO-AccessLib, tests
+./bootstrap.sh            # Sets up the venv, dependencies, Fermi-SSO-AccessLib, etc
 ./bootstrap.sh --cpp      # also build the C++ library and the _native module
 
+# You are ready to rock
 ./venv/bin/ifbeam var E:TOR101 -e e,a9                           # latest NuMI toroid reading
 ./venv/bin/ifbeam var E:TOR101 -e e,a9 --last 1d --stats --threshold 0.5   # POT and uptime
 ./venv/bin/ifbeam bundle NuMI_Muon --last 10m --device 'E:MM*' -f csv -o mm.csv
@@ -43,6 +70,7 @@ cd Fermi-IFBeam-AccessLib
 ./venv/bin/ifbeam catalog bundles --group NuMI                   # needs SSO cookie jar
 ```
 
+If you want to call this from python:
 ```python
 from fermi_ifbeam import IFBeamClient
 from fermi_ifbeam.analysis import summarize, to_wide
@@ -51,26 +79,47 @@ c = IFBeamClient()
 rows = c.get_variable_series("E:TOR101", "e,a9", "2026-12-09T00:00", "2026-12-10T00:00")
 print(summarize(rows, threshold=0.5)["sum_above"] * 1e12, "POT")
 ```
+If you work on windows 11...
 
 Windows: `.\bootstrap.ps1 -Cpp`, then `.\venv\Scripts\ifbeam.exe ...`.
 
 ## Authentication
 
+Okay here's where it's both easy and hard.
+
 The data API (`/ifbeam/data`, `/memdb`, `/bmon`) needs no authentication.
-The bundle catalogue, bundle history and event list come from the web
-application behind Fermilab SSO; they use
+You can just call it and get the data.
+
+But...the bundle catalogue, bundle history and event list come from the web
+application behind Fermilab SSO authentication; so they use
 [Fermi-SSO-AccessLib](https://github.com/normanajn/Fermilab-SSO-AccessLib)
-with a saved cookie jar (`~/.fermi_sso.cookies`) by default, or Kerberos,
-YubiKey or password login.
+with a saved cookie jar (`~/.fermi_sso.cookies`) by default, or Kerberos, or a 
+YubiKey or a password login.
+
+Basically if you need to get to the bundles, you'll need to authenticate.  You'll 
+run the fermi-sso-probe command and then it will all work.  If you get stuck run 
+```
+ifbeam diag --sso
+```
+And copy and run the command it gives you.
 
 ## Configuration
 
-Settings resolve as **command line > environment (`IFBEAM_*`) > `.env` >
+Config is hierarchical.  This means you can override defaults in different ways
+ranging from config files to the runtime environment variables.  The way this works 
+settings resolve as **command line > environment (`IFBEAM_*`) > `.env` >
 `config/ifbeam.yaml` (or `~/.config/fermi_ifbeam/ifbeam.yaml`) > defaults**.
 See [config/ifbeam.yaml](config/ifbeam.yaml) and `ifbeam diag`, which shows
 every resolved value and where it came from.
 
 ## Documentation
+
+There are man pages, quick reference sheets etc...
+
+If you get stuck RTFM, because here the M is actually decent and covers
+most everything.  I also tried to do this in a way that gave practical 
+examples (like "I want to know the toroid values for a time range or a
+specific spill) so hopefully that helps.
 
 | Document | Content |
 |---|---|
@@ -87,7 +136,12 @@ every resolved value and where it came from.
 | [examples/notebooks](examples/notebooks) | executed Jupyter workbooks |
 | `man/` | man pages: `man -M man ifbeam`, `man -M man 3 IFBeamClient` |
 
+The other thing is that this should be AI friendly (yeah see all those mardown files) so
+you can point your harness at it and it should figure most things out.
+
 ## Layout
+
+And finally....where do things live:
 
 ```
 CMakeLists.txt          C/C++ build (library, C API, pybind11 module, tools, CppUnit tests)
